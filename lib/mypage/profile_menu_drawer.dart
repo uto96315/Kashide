@@ -4,6 +4,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/app_dialog.dart';
+import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/auth/account_switch_providers.dart';
 import 'package:str_gram_beta/auth/saved_account.dart';
 import 'package:str_gram_beta/common/network_image_utils.dart';
@@ -109,12 +111,16 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
                 children: [
                   CircleAvatar(
                     radius: 28,
-                    backgroundColor: ProfileMenuDrawer._separator,
+                    backgroundColor: kashideAvatarPlaceholderFill(context),
                     backgroundImage:
                         hasAvatar ? NetworkImage(normalizeNetworkImageUrl(widget.model.userImageURL)!) : null,
                     child: hasAvatar
                         ? null
-                        : const Icon(CupertinoIcons.person_fill, size: 28, color: ProfileMenuDrawer._secondary),
+                        : Icon(
+                            CupertinoIcons.person_fill,
+                            size: 28,
+                            color: kashideSecondaryText(context),
+                          ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -441,6 +447,8 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
               controller: controller,
               obscureText: true,
               autocorrect: false,
+              style: kashideInputTextStyle(ctx),
+              cursorColor: mainColor,
               decoration: const InputDecoration(labelText: 'パスワード'),
             ),
           ],
@@ -496,6 +504,9 @@ class _AccountTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final avatarUrl = normalizeNetworkImageUrl(account.iconUrl);
     final hasAvatar = avatarUrl != null;
+    final primary = kashidePrimaryText(context);
+    final secondary = kashideSecondaryText(context);
+    final divider = Theme.of(context).dividerColor;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -511,11 +522,11 @@ class _AccountTile extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor: ProfileMenuDrawer._separator,
+                    backgroundColor: kashideAvatarPlaceholderFill(context),
                     backgroundImage: hasAvatar ? NetworkImage(avatarUrl) : null,
                     child: hasAvatar
                         ? null
-                        : const Icon(CupertinoIcons.person_fill, size: 16, color: ProfileMenuDrawer._secondary),
+                        : Icon(CupertinoIcons.person_fill, size: 16, color: secondary),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -526,10 +537,10 @@ class _AccountTile extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
-                            color: ProfileMenuDrawer._label,
+                            color: primary,
                           ),
                         ),
                         if (!account.isAnonymousPlaceholder &&
@@ -539,7 +550,7 @@ class _AccountTile extends StatelessWidget {
                             account.email,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, color: ProfileMenuDrawer._secondary),
+                            style: TextStyle(fontSize: 12, color: secondary),
                           ),
                       ],
                     ),
@@ -552,7 +563,7 @@ class _AccountTile extends StatelessWidget {
           ),
         ),
         if (showDivider)
-          const Divider(height: 1, thickness: 0.5, indent: 52, color: ProfileMenuDrawer._separator),
+          Divider(height: 1, thickness: 0.5, indent: 52, color: divider),
       ],
     );
   }
@@ -641,8 +652,8 @@ class _Tile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
-    this.titleColor = ProfileMenuDrawer._label,
-    this.iconColor = ProfileMenuDrawer._secondary,
+    this.titleColor,
+    this.iconColor,
     this.showChevron = true,
     this.showDivider = true,
   });
@@ -650,13 +661,16 @@ class _Tile extends StatelessWidget {
   final IconData icon;
   final String title;
   final VoidCallback onTap;
-  final Color titleColor;
-  final Color iconColor;
+  final Color? titleColor;
+  final Color? iconColor;
   final bool showChevron;
   final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedTitle = titleColor ?? kashidePrimaryText(context);
+    final resolvedIcon = iconColor ?? kashideSecondaryText(context);
+    final divider = Theme.of(context).dividerColor;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -671,23 +685,30 @@ class _Tile extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               child: Row(
                 children: [
-                  Icon(icon, size: 22, color: iconColor),
+                  Icon(icon, size: 22, color: resolvedIcon),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       title,
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: titleColor),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: resolvedTitle,
+                      ),
                     ),
                   ),
                   if (showChevron)
-                    const Icon(CupertinoIcons.chevron_forward, size: 18, color: Color(0xFFC7C7CC)),
+                    Icon(
+                      CupertinoIcons.chevron_forward,
+                      size: 18,
+                      color: kashideToolbarIcon(context, muted: true),
+                    ),
                 ],
               ),
             ),
           ),
         ),
-        if (showDivider)
-          const Divider(height: 1, thickness: 0.5, indent: 52, color: ProfileMenuDrawer._separator),
+        if (showDivider) Divider(height: 1, thickness: 0.5, indent: 52, color: divider),
       ],
     );
   }

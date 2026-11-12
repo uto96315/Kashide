@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/auth/saved_account.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/network_image_utils.dart';
 import 'package:str_gram_beta/common/primary_button.dart';
 import 'package:str_gram_beta/providers.dart';
@@ -13,14 +14,24 @@ class TopPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(topProvider);
     final saved = ref.watch(savedAccountsProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      backgroundColor: kashideAuthScaffoldBackground(context),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.white, Color(0xFFFFF3F6)],
+            colors: isDark
+                ? [
+                    kashideAuthScaffoldBackground(context),
+                    kashideSoftPinkSurface(context),
+                  ]
+                : [
+                    Colors.white,
+                    const Color(0xFFFFF3F6),
+                  ],
           ),
         ),
         child: SafeArea(
@@ -34,17 +45,21 @@ class TopPage extends ConsumerWidget {
                   child: Image.asset('images/splash_new.png', fit: BoxFit.contain),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   '気に入った歌詞から、曲に出会う',
-                  style: TextStyle(fontSize: 15, color: Color(0xFF8E8E93)),
+                  style: TextStyle(fontSize: 15, color: kashideSecondaryText(context)),
                 ),
                 if (saved.ready && saved.accounts.isNotEmpty) ...[
                   const SizedBox(height: 28),
-                  const Align(
+                  Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       '保存済みアカウント',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E8E93)),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: kashideSecondaryText(context),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -99,7 +114,7 @@ class _SavedAccountChip extends StatelessWidget {
     final avatarUrl = normalizeNetworkImageUrl(iconUrl);
     final hasAvatar = avatarUrl != null;
     return Material(
-      color: Colors.white,
+      color: kashidePostCardBackground(context),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -110,11 +125,15 @@ class _SavedAccountChip extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: const Color(0xFFE7E9EA),
+                backgroundColor: kashideAvatarPlaceholderFill(context),
                 backgroundImage: hasAvatar ? NetworkImage(avatarUrl) : null,
                 child: hasAvatar
                     ? null
-                    : const Icon(CupertinoIcons.person_fill, size: 18, color: Color(0xFF536471)),
+                    : Icon(
+                        CupertinoIcons.person_fill,
+                        size: 18,
+                        color: kashideSecondaryText(context),
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -122,10 +141,18 @@ class _SavedAccountChip extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF0F1419)),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: kashidePrimaryText(context),
+                  ),
                 ),
               ),
-              const Icon(CupertinoIcons.chevron_forward, size: 18, color: Color(0xFFC7C7CC)),
+              Icon(
+                CupertinoIcons.chevron_forward,
+                size: 18,
+                color: kashideToolbarIcon(context, muted: true),
+              ),
             ],
           ),
         ),

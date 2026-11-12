@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/app_dialog.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/providers.dart';
@@ -39,10 +40,14 @@ class _PostPageState extends ConsumerState<PostPage> {
   @override
   Widget build(BuildContext context) {
     final model = ref.watch(postProvider(widget.defaultGenre));
+    final outline = Theme.of(context).colorScheme.outline;
+    final primary = kashidePrimaryText(context);
+    final secondary = kashideSecondaryText(context);
+    final inputFill = kashideInputFillColor(context);
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F7FA),
+        backgroundColor: kashideFormScaffoldBackground(context),
         body: Column(
           children: [
             ScreenTop(
@@ -83,13 +88,13 @@ class _PostPageState extends ConsumerState<PostPage> {
                 children: [
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         '曲と歌詞',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
-                          color: Color(0xFF202027),
+                          color: primary,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -99,13 +104,13 @@ class _PostPageState extends ConsumerState<PostPage> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFE7EF),
+                          color: kashideChipSelectedFill(context),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text(
                           '必須',
                           style: TextStyle(
-                            color: Color(0xFFDB4E7F),
+                            color: mainColor,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
@@ -114,9 +119,9 @@ class _PostPageState extends ConsumerState<PostPage> {
                     ],
                   ),
                   const SizedBox(height: 5),
-                  const Text(
+                  Text(
                     '曲を選んで、投稿したい歌詞を指定します',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF777780)),
+                    style: TextStyle(fontSize: 13, color: secondary),
                   ),
                   const SizedBox(height: 14),
                   _SongCard(
@@ -139,36 +144,36 @@ class _PostPageState extends ConsumerState<PostPage> {
                     minLines: 2,
                     maxLines: 3,
                     maxLength: PostModelLimit.explanation,
-                    cursorColor: const Color(0xFFC58C9E),
-                    style: const TextStyle(
+                    cursorColor: mainColor,
+                    style: TextStyle(
                       fontSize: 16,
                       height: 1.45,
-                      color: Color(0xFF343139),
+                      color: primary,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: '曲へのコメント（任意）',
                       hintText: '心に残った歌詞や曲のこと',
                       hintStyle: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFFB2ADB4),
+                        color: secondary,
                       ),
                       floatingLabelStyle: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF89777F),
+                        color: secondary,
                       ),
                       alignLabelWithHint: true,
                       counterText: '',
                       filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: EdgeInsets.fromLTRB(16, 17, 16, 14),
+                      fillColor: inputFill,
+                      contentPadding: const EdgeInsets.fromLTRB(16, 17, 16, 14),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(16)),
-                        borderSide: BorderSide(color: Color(0xFFE5E3E8)),
+                        borderRadius: const BorderRadius.all(Radius.circular(16)),
+                        borderSide: BorderSide(color: outline),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(16)),
+                        borderRadius: const BorderRadius.all(Radius.circular(16)),
                         borderSide: BorderSide(
-                          color: Color(0xFFD8B5C1),
+                          color: mainColor.withValues(alpha: 0.65),
                           width: 1.2,
                         ),
                       ),
@@ -178,21 +183,21 @@ class _PostPageState extends ConsumerState<PostPage> {
                   const SizedBox(height: 15),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'ジャンル',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF202027),
+                            color: primary,
                           ),
                         ),
                       ),
                       Text(
                         '${model.genres.length}/3',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF536471),
+                          color: secondary,
                         ),
                       ),
                     ],
@@ -220,19 +225,17 @@ class _PostPageState extends ConsumerState<PostPage> {
                                   fontWeight: selected
                                       ? FontWeight.w700
                                       : FontWeight.w500,
-                                  color: selected
-                                      ? const Color(0xFF79515F)
-                                      : const Color(0xFF5F5D64),
+                                  color: selected ? mainColor : primary,
                                 ),
                               ),
                               selected: selected,
                               showCheckmark: false,
-                              backgroundColor: Colors.white,
-                              selectedColor: const Color(0xFFFFEEF3),
+                              backgroundColor: kashideChipUnselectedFill(context),
+                              selectedColor: kashideChipSelectedFill(context),
                               side: BorderSide(
                                 color: selected
-                                    ? const Color(0xFFE4BFCA)
-                                    : const Color(0xFFE8E4E8),
+                                    ? mainColor.withValues(alpha: 0.5)
+                                    : kashideChipBorder(context),
                               ),
                               shape: const StadiumBorder(),
                               padding: const EdgeInsets.symmetric(
@@ -259,21 +262,22 @@ class _PostPageState extends ConsumerState<PostPage> {
                           controller: model.genreController,
                           maxLength: 15,
                           textInputAction: TextInputAction.done,
+                          style: TextStyle(fontSize: 14, color: primary),
+                          cursorColor: mainColor,
                           decoration: InputDecoration(
                             hintText: 'ジャンルを追加',
+                            hintStyle: TextStyle(color: secondary),
                             counterText: '',
                             isDense: true,
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: inputFill,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 10,
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFE5E3E8),
-                              ),
+                              borderSide: BorderSide(color: outline),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(24),
@@ -298,8 +302,8 @@ class _PostPageState extends ConsumerState<PostPage> {
                         icon: const Icon(Icons.add_rounded, size: 18),
                         label: const Text('追加'),
                         style: FilledButton.styleFrom(
-                          foregroundColor: const Color(0xFFCC4E78),
-                          backgroundColor: const Color(0xFFFFE7EF),
+                          foregroundColor: mainColor,
+                          backgroundColor: kashideChipSelectedFill(context),
                           minimumSize: const Size(76, 44),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           shape: const StadiumBorder(),
@@ -377,7 +381,7 @@ class _SongCard extends StatelessWidget {
     final hasSong = (artist ?? '').isNotEmpty && (title ?? '').isNotEmpty;
     final emptyStyle = !hasSong;
     return Material(
-      color: Colors.white,
+      color: kashidePostCardBackground(context),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -389,13 +393,16 @@ class _SongCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: emptyStyle
-                  ? const Color(0xFFF1D4DE)
-                  : const Color(0xFFECE9ED),
+                  ? mainColor.withValues(alpha: 0.35)
+                  : kashideChipBorder(context),
               width: 1,
             ),
             gradient: emptyStyle
-                ? const LinearGradient(
-                    colors: [Color(0xFFFFF9FB), Color(0xFFFFF1F5)],
+                ? LinearGradient(
+                    colors: [
+                      kashideSoftPinkSurface(context),
+                      kashideFilterBannerFill(context),
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   )
@@ -429,7 +436,7 @@ class _SongCard extends StatelessWidget {
                               ),
                               Text(
                                 artist!,
-                                style: const TextStyle(color: Colors.black54),
+                                style: TextStyle(color: kashideSecondaryText(context)),
                               ),
                             ],
                           ),
@@ -452,8 +459,8 @@ class _SongCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       '${(lyrics ?? '').length} / 300',
-                      style: const TextStyle(
-                        color: Colors.black45,
+                      style: TextStyle(
+                        color: kashideSecondaryText(context),
                         fontSize: 12,
                       ),
                     ),
@@ -465,7 +472,7 @@ class _SongCard extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: kashideInputFillColor(context),
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: const Icon(
@@ -475,20 +482,20 @@ class _SongCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         '曲と歌詞を選ぶ',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           height: 1.3,
-                          color: Color(0xFF0F1419),
+                          color: kashidePrimaryText(context),
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
-                      color: Color(0xFFB7AAB0),
+                      color: kashideSecondaryText(context),
                       size: 24,
                     ),
                   ],
@@ -511,7 +518,7 @@ class _Art extends StatelessWidget {
           ? Container(
               width: 48,
               height: 48,
-              color: const Color(0xFFFFE4EC),
+              color: kashideAvatarAccentFill(context),
               child: const Icon(Icons.music_note, color: mainColor),
             )
           : Image.network(url!, width: 48, height: 48, fit: BoxFit.cover),

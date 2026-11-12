@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/primary_button.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/login/login_model.dart';
@@ -77,7 +78,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF9F9F9),
+        backgroundColor: kashideAuthScaffoldBackground(context),
         body: SafeArea(
           child: Column(
             children: [
@@ -217,7 +218,7 @@ class _SlidingToggle extends StatelessWidget {
           height: 48,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: const Color(0xFFF2F2F7),
+              color: kashideSegmentTrackFill(context),
               borderRadius: BorderRadius.circular(24),
             ),
             child: Stack(
@@ -231,18 +232,22 @@ class _SlidingToggle extends StatelessWidget {
                   height: 48 - inset * 2,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: kashideSegmentSelectedFill(context),
                       borderRadius: BorderRadius.circular(20),
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x33FF749E), blurRadius: 8, offset: Offset(0, 3)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: mainColor.withValues(alpha: 0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
                       ],
                     ),
                   ),
                 ),
                 Row(
                   children: [
-                    _label('新規登録', register, () => onChanged(true)),
-                    _label('ログイン', !register, () => onChanged(false)),
+                    _label(context, '新規登録', register, () => onChanged(true)),
+                    _label(context, 'ログイン', !register, () => onChanged(false)),
                   ],
                 ),
               ],
@@ -253,7 +258,7 @@ class _SlidingToggle extends StatelessWidget {
     );
   }
 
-  Widget _label(String text, bool selected, VoidCallback onTap) {
+  Widget _label(BuildContext context, String text, bool selected, VoidCallback onTap) {
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -264,7 +269,7 @@ class _SlidingToggle extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: selected ? mainColor : const Color(0xFF1C1C1E),
+              color: selected ? mainColor : kashidePrimaryText(context),
             ),
             child: Text(text),
           ),
@@ -316,7 +321,7 @@ class _LoginForm extends StatelessWidget {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const ResetPasswordPage()));
             },
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF8E8E93),
+              foregroundColor: kashideSecondaryText(context),
               textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             ),
@@ -460,10 +465,10 @@ class _RegisterForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'アカウントなしですぐ試せます',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, color: Color(0xFF8E8E93)),
+          style: TextStyle(fontSize: 15, color: kashideSecondaryText(context)),
         ),
         const SizedBox(height: 24),
         _consentChip(),
@@ -496,15 +501,15 @@ class _MutedDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E5EA))),
+        Expanded(child: Divider(height: 1, thickness: 1, color: Theme.of(context).dividerColor)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 13, color: kashideSecondaryText(context)),
           ),
         ),
-        const Expanded(child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E5EA))),
+        Expanded(child: Divider(height: 1, thickness: 1, color: Theme.of(context).dividerColor)),
       ],
     );
   }
@@ -525,11 +530,11 @@ class _EmailRegisterButton extends StatelessWidget {
         onPressed: onPressed,
         style: TextButton.styleFrom(
           foregroundColor: mainColor,
-          backgroundColor: Colors.white,
-          disabledForegroundColor: const Color(0xFF6C6C70),
+          backgroundColor: kashideInputFillColor(context),
+          disabledForegroundColor: kashideSecondaryText(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE5E5EA)),
+            side: BorderSide(color: Theme.of(context).dividerColor),
           ),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
@@ -559,7 +564,7 @@ class _ConsentChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: checked ? const Color(0xFFFFE4EC) : Colors.white,
+      color: checked ? kashideAvatarAccentFill(context) : kashideInputFillColor(context),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onToggle,
@@ -570,14 +575,18 @@ class _ConsentChip extends StatelessWidget {
             children: [
               Icon(
                 checked ? Icons.check_circle : Icons.circle_outlined,
-                color: checked ? mainColor : const Color(0xFFC7C7CC),
+                color: checked ? mainColor : kashideSecondaryText(context),
                 size: 22,
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   '利用規約に同意する',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1C1C1E)),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: kashidePrimaryText(context),
+                  ),
                 ),
               ),
               GestureDetector(
@@ -609,13 +618,13 @@ class _FieldGroup extends StatelessWidget {
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       if (i > 0) {
-        rows.add(const Divider(height: 0.5, thickness: 0.5, indent: 16, color: Color(0xFFE5E5EA)));
+        rows.add(Divider(height: 0.5, thickness: 0.5, indent: 16, color: Theme.of(context).dividerColor));
       }
       rows.add(children[i]);
     }
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: kashideInputFillColor(context),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(children: rows),
@@ -647,11 +656,11 @@ class _LineField extends StatelessWidget {
       keyboardType: keyboardType,
       obscureText: obscure,
       onChanged: onChanged,
-      style: const TextStyle(fontSize: 16, color: Color(0xFF1C1C1E)),
+      style: TextStyle(fontSize: 16, color: kashidePrimaryText(context)),
       cursorColor: mainColor,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFFC7C7CC), fontSize: 16),
+        hintStyle: TextStyle(color: kashideSecondaryText(context), fontSize: 16),
         filled: false,
         isDense: true,
         suffixIcon: trailing,
@@ -680,7 +689,7 @@ class _EyeButton extends StatelessWidget {
       child: Icon(
         obscure ? CupertinoIcons.eye_slash : CupertinoIcons.eye,
         size: 18,
-        color: const Color(0xFF8E8E93),
+        color: kashideSecondaryText(context),
       ),
     );
   }

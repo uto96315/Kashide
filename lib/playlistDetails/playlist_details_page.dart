@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/app_dialog.dart';
 import 'package:str_gram_beta/common/empty_state.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
@@ -36,7 +37,10 @@ class PlaylistDetailsPage extends ConsumerWidget {
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                         itemCount: model.playlistSongs.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFFFE4EC)),
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          color: Theme.of(context).dividerColor,
+                        ),
                         itemBuilder: (context, index) {
                           final song = model.playlistSongs[index];
                           final postId = song['postId'] as String?;
@@ -67,7 +71,7 @@ class PlaylistDetailsPage extends ConsumerWidget {
                                         ),
                                         Text(
                                           '${song['artist']}',
-                                          style: const TextStyle(color: Color(0xFF8E8E93)),
+                                          style: TextStyle(color: kashideSecondaryText(context)),
                                         ),
                                         if (lyric.isNotEmpty) ...[
                                           const SizedBox(height: 6),
@@ -75,7 +79,11 @@ class PlaylistDetailsPage extends ConsumerWidget {
                                             lyric,
                                             maxLines: 3,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 14, height: 1.35, color: Color(0xFF3C3C43)),
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              height: 1.35,
+                                              color: kashidePrimaryText(context),
+                                            ),
                                           ),
                                         ],
                                       ],
@@ -86,7 +94,7 @@ class PlaylistDetailsPage extends ConsumerWidget {
                                     onPressed: () => model.launchURL(url),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.close, color: Color(0xFF8E8E93)),
+                                    icon: Icon(Icons.close, color: kashideSecondaryText(context)),
                                     onPressed: () async {
                                       final ok = await showAppConfirm(
                                         context,

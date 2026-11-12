@@ -118,7 +118,7 @@ class TimelineModel extends ChangeNotifier {
       ..addAll(ids);
   }
 
-  /// 追加読み込み：新規投稿だけランダムな位置に差し込む。
+  /// 追加読み込み：新規投稿は末尾に足す（閲覧中に既存カードの順が入れ替わらないようにする）。
   void _extendRandomOrderForNewPosts() {
     if (sortOrder != TimelineSortOrder.random) return;
     final posts = _filteredEligiblePosts();
@@ -126,12 +126,7 @@ class TimelineModel extends ChangeNotifier {
     _randomFeedOrderIds.removeWhere((id) => !ids.contains(id));
     final missing = ids.difference(_randomFeedOrderIds.toSet()).toList();
     if (missing.isEmpty) return;
-    missing.shuffle(Random(_randomShuffleSeed + posts.length));
-    for (final id in missing) {
-      final insertAt = Random(_randomShuffleSeed + id.hashCode)
-          .nextInt(_randomFeedOrderIds.length + 1);
-      _randomFeedOrderIds.insert(insertAt, id);
-    }
+    _randomFeedOrderIds.addAll(missing);
   }
 
   List<Post> _orderPostsByRandomIds(List<Post> posts) {
@@ -221,6 +216,11 @@ class TimelineModel extends ChangeNotifier {
     try {
       await _reloadFilteredFeed();
       _rebuildDeckFeed();
+      if (sortOrder == TimelineSortOrder.random) {
+        _refreshRandomOrderFull();
+      } else {
+        _randomFeedOrderIds.clear();
+      }
       _startFilteredBackgroundPrefetch();
     } on FirebaseException catch (e, st) {
       debugPrint('Timeline setFilter failed: ${e.code} ${e.message}\n$st');
@@ -407,6 +407,7 @@ class TimelineModel extends ChangeNotifier {
       final snapshot = await _queryPostsPage(startAfter: _lastDoc, limit: _currentFetchSize);
       final more = await _postsFromDocs(snapshot.docs);
       postsList.addAll(more);
+      _extendRandomOrderForNewPosts();
       if (snapshot.docs.isNotEmpty) _lastDoc = snapshot.docs.last;
       hasMorePosts = snapshot.docs.length == _currentFetchSize;
       return true;

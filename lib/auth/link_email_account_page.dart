@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/auth/link_anonymous_account_service.dart';
 import 'package:str_gram_beta/auth/user_session_refresh.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/primary_button.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/providers.dart';
@@ -66,7 +67,7 @@ class _LinkEmailAccountPageState extends ConsumerState<LinkEmailAccountPage> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF9F9F9),
+        backgroundColor: kashideAuthScaffoldBackground(context),
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,23 +82,23 @@ class _LinkEmailAccountPageState extends ConsumerState<LinkEmailAccountPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         'メールアドレスを登録',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF1C1C1E),
+                          color: kashidePrimaryText(context),
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         '登録すると端末を替えても同じアカウントで利用できます。投稿やいいねも引き続き使えます。',
-                        style: TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF8E8E93)),
+                        style: TextStyle(fontSize: 14, height: 1.45, color: kashideSecondaryText(context)),
                       ),
                       const SizedBox(height: 24),
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: kashideInputFillColor(context),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Column(
@@ -105,18 +106,22 @@ class _LinkEmailAccountPageState extends ConsumerState<LinkEmailAccountPage> {
                             TextField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
-                              decoration: const InputDecoration(
+                              style: TextStyle(color: kashidePrimaryText(context)),
+                              decoration: InputDecoration(
                                 hintText: 'メールアドレス',
+                                hintStyle: TextStyle(color: kashideSecondaryText(context)),
                                 border: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                               ),
                             ),
-                            const Divider(height: 0.5, thickness: 0.5, indent: 16, color: Color(0xFFE5E5EA)),
+                            Divider(height: 0.5, thickness: 0.5, indent: 16, color: Theme.of(context).dividerColor),
                             TextField(
                               controller: _passwordController,
                               obscureText: _obscure,
+                              style: TextStyle(color: kashidePrimaryText(context)),
                               decoration: InputDecoration(
                                 hintText: 'パスワード（6文字以上）',
+                                hintStyle: TextStyle(color: kashideSecondaryText(context)),
                                 border: InputBorder.none,
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                                 suffixIcon: CupertinoButton(
@@ -126,7 +131,7 @@ class _LinkEmailAccountPageState extends ConsumerState<LinkEmailAccountPage> {
                                   child: Icon(
                                     _obscure ? CupertinoIcons.eye_slash : CupertinoIcons.eye,
                                     size: 18,
-                                    color: const Color(0xFF8E8E93),
+                                    color: kashideSecondaryText(context),
                                   ),
                                 ),
                               ),

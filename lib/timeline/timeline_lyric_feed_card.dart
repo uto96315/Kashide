@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/auth/anonymous_user.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/listen_url_play_slot.dart';
 import 'package:str_gram_beta/common/open_user_profile.dart';
 import 'package:str_gram_beta/common/post_lyrics_text.dart';
@@ -64,7 +65,6 @@ class _TimelineLyricFeedCardState extends ConsumerState<TimelineLyricFeedCard> {
       post.genres.whereType<String>().where((g) => g.isNotEmpty),
     );
     final hasExplanation = post.explanation.trim().isNotEmpty;
-    final minHeight = _expanded ? 300.0 : 212.0;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -81,80 +81,75 @@ class _TimelineLyricFeedCardState extends ConsumerState<TimelineLyricFeedCard> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-            height: minHeight,
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
             child: Stack(
-              fit: StackFit.expand,
+              clipBehavior: Clip.hardEdge,
               children: [
-                    Image.asset(scene, fit: BoxFit.cover),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.55),
-                            Colors.black.withValues(alpha: 0.25),
-                            Colors.black.withValues(alpha: 0.5),
-                            Colors.black.withValues(alpha: 0.82),
-                          ],
-                          stops: const [0, 0.35, 0.72, 1],
+                Positioned.fill(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(scene, fit: BoxFit.cover),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.55),
+                              Colors.black.withValues(alpha: 0.25),
+                              Colors.black.withValues(alpha: 0.5),
+                              Colors.black.withValues(alpha: 0.82),
+                            ],
+                            stops: const [0, 0.35, 0.72, 1],
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      top: 8,
-                      right: 4,
-                      child: PopupMenuButton<String>(
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(
-                          Icons.more_horiz_rounded,
-                          color: Colors.white,
-                        ),
-                        color: const Color(0xFF2C2C2E),
-                        onSelected: widget.onMenu,
-                        itemBuilder: (_) => widget.menuItems,
-                      ),
-                    ),
-                    Positioned(
-                      left: 14,
-                      right: 14,
-                      top: 36,
-                      bottom: 76,
+                    ],
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 40),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
                       child: GestureDetector(
                         onTap: _toggleExpanded,
                         behavior: HitTestBehavior.opaque,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Expanded(
-                              child: SingleChildScrollView(
-                                physics: _expanded
-                                    ? const BouncingScrollPhysics()
-                                    : const NeverScrollableScrollPhysics(),
-                                child: _LyricQuote(post: post),
-                              ),
+                            Align(
+                              alignment: Alignment.topLeft,
+                              child: _LyricQuote(post: post),
                             ),
-                            AnimatedCrossFade(
-                              duration: const Duration(milliseconds: 220),
-                              crossFadeState: _expanded
-                                  ? CrossFadeState.showSecond
-                                  : CrossFadeState.showFirst,
-                              firstChild: const SizedBox.shrink(),
-                              secondChild: Padding(
+                            if (_expanded)
+                              Padding(
                                 padding: const EdgeInsets.only(top: 10),
-                                child: _ExpandedBody(
-                                  post: post,
-                                  hasExplanation: hasExplanation,
-                                  onOpenUser: () => openUserProfile(
-                                    context,
-                                    posterId: post.posterId,
-                                    userName: post.userName,
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxHeight: 200),
+                                  child: SingleChildScrollView(
+                                    physics: const BouncingScrollPhysics(),
+                                    child: _ExpandedBody(
+                                      post: post,
+                                      hasExplanation: hasExplanation,
+                                      onOpenUser: () => openUserProfile(
+                                        context,
+                                        posterId: post.posterId,
+                                        userName: post.userName,
+                                      ),
+                                      onOpenDetail: _openDetail,
+                                    ),
                                   ),
-                                  onOpenDetail: _openDetail,
                                 ),
                               ),
-                            ),
                             if (!_expanded && hasExplanation)
                               Padding(
                                 padding: const EdgeInsets.only(top: 6),
@@ -170,20 +165,31 @@ class _TimelineLyricFeedCardState extends ConsumerState<TimelineLyricFeedCard> {
                         ),
                       ),
                     ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _CardFooter(
-                        post: post,
-                        isPlaying: widget.isPlaying,
-                        onPlay: widget.onPlay == null
-                            ? null
-                            : () => widget.onPlay!(post),
-                        onComment: _openComments,
-                        onPlaylist: widget.onPlaylist,
-                      ),
+                    _CardFooter(
+                      post: post,
+                      isPlaying: widget.isPlaying,
+                      onPlay: widget.onPlay == null
+                          ? null
+                          : () => widget.onPlay!(post),
+                      onComment: _openComments,
+                      onPlaylist: widget.onPlaylist,
                     ),
+                  ],
+                ),
+                Positioned(
+                  top: 8,
+                  right: 4,
+                  child: PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      Icons.more_horiz_rounded,
+                      color: Colors.white,
+                    ),
+                    color: Theme.of(context).popupMenuTheme.color,
+                    onSelected: widget.onMenu,
+                    itemBuilder: (_) => widget.menuItems,
+                  ),
+                ),
               ],
             ),
           ),
@@ -193,10 +199,21 @@ class _TimelineLyricFeedCardState extends ConsumerState<TimelineLyricFeedCard> {
   }
 }
 
+/// 一覧の歌詞：最大6行（それ以上はフェード）。短い投稿は行数に応じてカードが縮む。
 class _LyricQuote extends StatelessWidget {
   const _LyricQuote({required this.post});
 
   final Post post;
+
+  static const _lyricStyle = TextStyle(
+    fontSize: 17,
+    height: 1.65,
+    fontWeight: FontWeight.w500,
+    color: Colors.white,
+    shadows: [
+      Shadow(blurRadius: 8, color: Color(0x99000000)),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -217,15 +234,7 @@ class _LyricQuote extends StatelessWidget {
               post,
               maxLines: 6,
               overflow: TextOverflow.fade,
-              style: const TextStyle(
-                fontSize: 17,
-                height: 1.65,
-                fontWeight: FontWeight.w500,
-                color: Colors.white,
-                shadows: [
-                  Shadow(blurRadius: 8, color: Color(0x99000000)),
-                ],
-              ),
+              style: _lyricStyle,
             ),
           ),
         ],
@@ -268,7 +277,7 @@ class _ExpandedBody extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 14,
-                    backgroundColor: const Color(0xFFFFE4EC),
+                    backgroundColor: kashideAvatarAccentFill(context),
                     backgroundImage: hasImage ? NetworkImage(image) : null,
                     child: hasImage
                         ? null
@@ -396,21 +405,25 @@ class _CardFooter extends ConsumerWidget {
               singName: post.singName,
               builder: (context, url) {
                 if (url == null || url.isEmpty || onPlay == null) {
-                  return const SizedBox(width: 44, height: 44);
+                  return const SizedBox(width: 34, height: 34);
                 }
                 return Material(
-                  color: mainColor,
+                  color: isPlaying
+                      ? mainColor
+                      : Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),
                   child: InkWell(
                     onTap: onPlay,
                     customBorder: const CircleBorder(),
                     child: SizedBox(
-                      width: 44,
-                      height: 44,
+                      width: 34,
+                      height: 34,
                       child: Icon(
-                        isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
                         color: Colors.white,
-                        size: 28,
+                        size: 20,
                       ),
                     ),
                   ),
@@ -549,8 +562,8 @@ class _ArtworkChipState extends ConsumerState<_ArtworkChip> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: SizedBox(
-        width: 44,
-        height: 44,
+        width: 40,
+        height: 40,
         child: _url != null
             ? Image.network(_url!, fit: BoxFit.cover)
             : ColoredBox(

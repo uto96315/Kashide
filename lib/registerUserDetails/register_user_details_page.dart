@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/primary_button.dart';
 import 'package:str_gram_beta/auth/user_session_refresh.dart';
 import 'package:str_gram_beta/providers.dart';
@@ -22,7 +23,7 @@ class RegisterUserDetailsPage extends ConsumerWidget {
       child: GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFFFF7F8),
+        backgroundColor: kashideSoftPinkSurface(context),
         body: SafeArea(
           child: Column(
             children: [
@@ -44,22 +45,22 @@ class RegisterUserDetailsPage extends ConsumerWidget {
                         textAlign: TextAlign.center,
                         autofocus: true,
                         onChanged: model.setUserName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF1C1C1E),
+                          color: kashidePrimaryText(context),
                         ),
                         cursorColor: mainColor,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'ユーザー名',
                           hintStyle: TextStyle(
-                            color: Color(0xFF8E8E93),
+                            color: kashideSecondaryText(context),
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                           ),
                           counterText: '',
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: kashideInputFillColor(context),
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 16,
@@ -71,10 +72,10 @@ class RegisterUserDetailsPage extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Divider(
+                      Divider(
                         height: 1,
                         thickness: 1,
-                        color: Color(0xFFFFD6E4),
+                        color: Theme.of(context).dividerColor,
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -83,18 +84,18 @@ class RegisterUserDetailsPage extends ConsumerWidget {
                         maxLines: 4,
                         minLines: 3,
                         onChanged: model.setUserIntroduction,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 17,
                           height: 1.45,
-                          color: Color(0xFF1C1C1E),
+                          color: kashidePrimaryText(context),
                         ),
                         cursorColor: mainColor,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: '自己紹介を追加（任意）',
                           hintStyle: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xFF8E8E93),
+                            color: kashideSecondaryText(context),
                           ),
                           counterText: '',
                           isDense: true,
@@ -167,8 +168,8 @@ class _AvatarPicker extends StatelessWidget {
             height: 148,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFFFD0E0), width: 3),
+              color: kashideInputFillColor(context),
+              border: Border.all(color: mainColor.withValues(alpha: 0.45), width: 3),
               image: image == null ? null : DecorationImage(image: FileImage(image!), fit: BoxFit.cover),
             ),
             child: image == null ? const Icon(Icons.person, size: 72, color: Color(0xFFFFB3C7)) : null,
@@ -179,7 +180,7 @@ class _AvatarPicker extends StatelessWidget {
           onTap: onTap,
           child: Text(
             image == null ? '画像を追加（任意）' : '画像を変更',
-            style: const TextStyle(fontSize: 13, color: Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 13, color: kashideSecondaryText(context)),
           ),
         ),
       ],

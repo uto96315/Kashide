@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/app_dialog.dart';
 import 'package:str_gram_beta/common/empty_state.dart';
 import 'package:str_gram_beta/common/primary_button.dart';
@@ -15,6 +16,7 @@ class PlaylistPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final model = ref.watch(playlistProvider);
     return Scaffold(
+      backgroundColor: kashideGroupedBackground(context),
       body: Column(
         children: [
           const ScreenTop(showBack: false),
@@ -33,7 +35,7 @@ class PlaylistPage extends ConsumerWidget {
                           itemBuilder: (context, index) {
                             final playlist = model.playlists[index];
                             return Material(
-                              color: Colors.white,
+                              color: kashidePostCardBackground(context),
                               borderRadius: BorderRadius.circular(16),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(16),
@@ -49,7 +51,11 @@ class PlaylistPage extends ConsumerWidget {
                                   padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: const Color(0xFFFFD6E4)),
+                                    border: Border.all(
+                                      color: Theme.of(context).brightness == Brightness.dark
+                                          ? Theme.of(context).dividerColor
+                                          : const Color(0xFFFFD6E4),
+                                    ),
                                   ),
                                   child: Row(
                                     children: [
@@ -58,7 +64,11 @@ class PlaylistPage extends ConsumerWidget {
                                       Expanded(
                                         child: Text(
                                           playlist['playlistName'],
-                                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: kashidePrimaryText(context),
+                                          ),
                                         ),
                                       ),
                                       IconButton(
@@ -72,7 +82,10 @@ class PlaylistPage extends ConsumerWidget {
                                           );
                                           if (ok) await model.deletePlaylist(playlist['id']);
                                         },
-                                        icon: const Icon(Icons.delete_outline, color: Color(0xFF8E8E93)),
+                                        icon: Icon(
+                                          Icons.delete_outline,
+                                          color: kashideSecondaryText(context),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -147,7 +160,14 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('プレイリストを作る', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(
+              'プレイリストを作る',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: kashidePrimaryText(context),
+              ),
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _name,
@@ -157,7 +177,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
               decoration: InputDecoration(
                 hintText: 'お気に入りの曲',
                 filled: true,
-                fillColor: const Color(0xFFFFF7F8),
+                fillColor: kashideSoftPinkSurface(context),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
@@ -167,7 +187,10 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
                 Expanded(
                   child: TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('キャンセル', style: TextStyle(color: Color(0xFF8E8E93))),
+                    child: Text(
+                      'キャンセル',
+                      style: TextStyle(color: kashideSecondaryText(context)),
+                    ),
                   ),
                 ),
                 Expanded(

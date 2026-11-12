@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/empty_state.dart';
 import 'package:str_gram_beta/common/genre_browse_header.dart';
 import 'package:str_gram_beta/common/post_feed_list.dart';
@@ -27,7 +28,7 @@ class LyricsSearchPage extends ConsumerWidget {
     }
 
     return ColoredBox(
-      color: Colors.white,
+      color: kashidePostCardBackground(context),
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

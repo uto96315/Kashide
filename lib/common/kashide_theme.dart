@@ -29,10 +29,26 @@ ThemeData kashideLightTheme() {
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
     ),
+    iconTheme: const IconThemeData(color: Color(0xFF636366)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      hintStyle: const TextStyle(color: Color(0xFF8E8E93), fontSize: 16),
+      labelStyle: const TextStyle(color: Color(0xFF8E8E93)),
+      prefixIconColor: const Color(0xFF8E8E93),
+      suffixIconColor: const Color(0xFF8E8E93),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE5E5EA)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: mainColor, width: 1.5),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -51,6 +67,12 @@ ThemeData kashideLightTheme() {
         const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
       ),
     ),
+    cardColor: Colors.white,
+    popupMenuTheme: const PopupMenuThemeData(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dividerTheme: const DividerThemeData(color: Color(0xFFE5E5EA), thickness: 0.5),
   );
 }
 
@@ -96,10 +118,15 @@ ThemeData kashideDarkTheme() {
       backgroundColor: elevated,
       surfaceTintColor: Colors.transparent,
     ),
+    iconTheme: const IconThemeData(color: Color(0xFFB4B4BC)),
+    primaryIconTheme: const IconThemeData(color: Color(0xFFEAEAEF)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: const Color(0xFF2C2C2E),
+      hintStyle: const TextStyle(color: Color(0xFF9A9AA3), fontSize: 16),
       labelStyle: const TextStyle(color: Color(0xFFAEAEB2)),
+      prefixIconColor: const Color(0xFFAEAEB2),
+      suffixIconColor: const Color(0xFFAEAEB2),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: border),
@@ -107,6 +134,10 @@ ThemeData kashideDarkTheme() {
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: mainColor, width: 1.5),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -127,6 +158,21 @@ ThemeData kashideDarkTheme() {
         const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
       ),
     ),
+    cardColor: elevated,
+    popupMenuTheme: const PopupMenuThemeData(
+      color: elevated,
+      surfaceTintColor: Colors.transparent,
+    ),
+    listTileTheme: const ListTileThemeData(
+      iconColor: Color(0xFFAEAEB2),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: const Color(0xFF323238),
+      labelStyle: const TextStyle(color: Color(0xFFEAEAEF)),
+      side: const BorderSide(color: border),
+      selectedColor: mainColor.withValues(alpha: 0.28),
+    ),
+    dividerTheme: const DividerThemeData(color: border, thickness: 0.5),
   );
 }
 
@@ -245,4 +291,75 @@ Color kashidePrimaryText(BuildContext context) {
 
 Color kashideSecondaryText(BuildContext context) {
   return Theme.of(context).colorScheme.onSurfaceVariant;
+}
+
+/// 投稿フロー・曲選択などのフォーム系画面背景。
+Color kashideFormScaffoldBackground(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF1C1C1F)
+      : const Color(0xFFF7F7FA);
+}
+
+/// ログイン・登録系の薄いグレー背景。
+Color kashideAuthScaffoldBackground(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF1C1C1F)
+      : const Color(0xFFF9F9F9);
+}
+
+Color kashideSurfaceElevated(BuildContext context) {
+  return Theme.of(context).colorScheme.surface;
+}
+
+Color kashideInputFillColor(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF2C2C2E)
+      : Colors.white;
+}
+
+Color kashideAvatarPlaceholderFill(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF3A3A42)
+      : const Color(0xFFE5E5EA);
+}
+
+Color kashideAvatarAccentFill(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? mainColor.withValues(alpha: 0.22)
+      : const Color(0xFFFFE4EC);
+}
+
+Color kashideSoftPinkSurface(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? mainColor.withValues(alpha: 0.14)
+      : const Color(0xFFFFF7F8);
+}
+
+Color kashideChipUnselectedFill(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF323238)
+      : Colors.white;
+}
+
+Color kashideChipSelectedFill(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? mainColor.withValues(alpha: 0.22)
+      : const Color(0xFFFFEEF3);
+}
+
+Color kashideChipBorder(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF45454F)
+      : const Color(0xFFE8E4E8);
+}
+
+Color kashideErrorBannerText(BuildContext context) {
+  return Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFFFF8A9B)
+      : const Color(0xFFCF6679);
+}
+
+/// テキストフィールド本文（入力中の文字）。
+TextStyle kashideInputTextStyle(BuildContext context, {double fontSize = 16}) {
+  return TextStyle(fontSize: fontSize, color: kashidePrimaryText(context));
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/post/post_lyrics.dart';
 import 'package:str_gram_beta/post/post_validation.dart';
@@ -96,53 +97,55 @@ class _SongPickPageState extends State<SongPickPage> {
 
   @override
   Widget build(BuildContext context) {
+    final outline = Theme.of(context).colorScheme.outline;
+    final secondary = kashideSecondaryText(context);
+    final primary = kashidePrimaryText(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FA),
+      backgroundColor: kashideFormScaffoldBackground(context),
       body: Column(
         children: [
           const ScreenTop(title: '曲を選ぶ'),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
-            child: TextField(
+            child:             TextField(
               controller: _controller,
               textInputAction: TextInputAction.search,
+              style: kashideInputTextStyle(context),
+              cursorColor: mainColor,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: '曲名やアーティスト名',
-                hintStyle: const TextStyle(color: Color(0xFF98959C)),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  color: Color(0xFF8E8991),
-                ),
+                hintStyle: TextStyle(color: secondary),
+                prefixIcon: Icon(Icons.search_rounded, color: secondary),
                 suffixIcon: Padding(
                   padding: const EdgeInsets.all(6),
                   child: IconButton.filled(
                     tooltip: '検索',
                     onPressed: _loading ? null : _search,
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFEAF0),
-                      foregroundColor: const Color(0xFFB66480),
-                      disabledBackgroundColor: const Color(0xFFF6EDF0),
+                      backgroundColor: kashideChipSelectedFill(context),
+                      foregroundColor: mainColor,
+                      disabledBackgroundColor: kashideAvatarPlaceholderFill(context),
                       shape: const CircleBorder(),
                     ),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 20),
                   ),
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: kashideInputFillColor(context),
                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(color: Color(0xFFE9E6EA)),
+                  borderSide: BorderSide(color: outline),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(color: Color(0xFFE9E6EA)),
+                  borderSide: BorderSide(color: outline),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(18),
-                  borderSide: const BorderSide(
-                    color: Color(0xFFD8B5C1),
+                  borderSide: BorderSide(
+                    color: mainColor.withValues(alpha: 0.65),
                     width: 1.2,
                   ),
                 ),
@@ -167,18 +170,18 @@ class _SongPickPageState extends State<SongPickPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
       children: [
-        const Text(
+        Text(
           'アーティストから探す',
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF24232A),
+            color: kashidePrimaryText(context),
           ),
         ),
         const SizedBox(height: 5),
-        const Text(
+        Text(
           'アーティストを選ぶと曲を検索します',
-          style: TextStyle(fontSize: 13, color: Color(0xFF85818A)),
+          style: TextStyle(fontSize: 13, color: kashideSecondaryText(context)),
         ),
         const SizedBox(height: 10),
         LayoutBuilder(
@@ -223,8 +226,8 @@ class _SongPickPageState extends State<SongPickPage> {
               icon: const Icon(Icons.expand_more_rounded),
               label: const Text('さらに読み込む'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF8E6473),
-                side: const BorderSide(color: Color(0xFFE8D8DE)),
+                foregroundColor: mainColor,
+                side: BorderSide(color: kashideChipBorder(context)),
                 padding: const EdgeInsets.symmetric(vertical: 13),
               ),
             ),
@@ -232,7 +235,7 @@ class _SongPickPageState extends State<SongPickPage> {
         }
         final song = _results[index];
         return Material(
-          color: Colors.white,
+          color: kashidePostCardBackground(context),
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -249,7 +252,7 @@ class _SongPickPageState extends State<SongPickPage> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFEBE7EC)),
+                border: Border.all(color: kashideChipBorder(context)),
               ),
               child: Row(
                 children: [
@@ -263,9 +266,9 @@ class _SongPickPageState extends State<SongPickPage> {
                           song.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF28262D),
+                            color: kashidePrimaryText(context),
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -273,17 +276,17 @@ class _SongPickPageState extends State<SongPickPage> {
                           song.artist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Color(0xFF85818A),
+                            color: kashideSecondaryText(context),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
-                    color: Color(0xFFAAA5AD),
+                    color: kashideSecondaryText(context),
                   ),
                 ],
               ),
@@ -300,41 +303,54 @@ class _SongPickPageState extends State<SongPickPage> {
       child: Column(
         children: [
           if (!_enteringSongManually) ...[
-            const Icon(
+            Icon(
               Icons.music_off_rounded,
               size: 38,
-              color: Color(0xFFB9B3BB),
+              color: kashideSecondaryText(context),
             ),
             const SizedBox(height: 12),
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF69656D), height: 1.5),
+              style: TextStyle(color: kashidePrimaryText(context), height: 1.5),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '曲名やアーティスト名を変えて検索できます。',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xFF96919A)),
+              style: TextStyle(fontSize: 13, color: kashideSecondaryText(context)),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => setState(() => _enteringSongManually = true),
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('曲名とアーティスト名を入力する'),
+              icon: Icon(Icons.edit_outlined, color: kashideSecondaryText(context)),
+              label: Text(
+                '曲名とアーティスト名を入力する',
+                style: TextStyle(color: kashidePrimaryText(context)),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kashidePrimaryText(context),
+                side: BorderSide(color: kashideChipBorder(context)),
+              ),
             ),
           ] else ...[
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 '曲を手入力',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: kashidePrimaryText(context),
+                ),
               ),
             ),
             const SizedBox(height: 14),
             TextField(
               controller: _manualArtistController,
               textInputAction: TextInputAction.next,
+              style: kashideInputTextStyle(context),
+              cursorColor: mainColor,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(labelText: 'アーティスト名'),
             ),
@@ -342,6 +358,8 @@ class _SongPickPageState extends State<SongPickPage> {
             TextField(
               controller: _manualTitleController,
               textInputAction: TextInputAction.done,
+              style: kashideInputTextStyle(context),
+              cursorColor: mainColor,
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _openManualSong(),
               decoration: const InputDecoration(labelText: '曲名'),
@@ -360,7 +378,7 @@ class _SongPickPageState extends State<SongPickPage> {
             ),
             TextButton(
               onPressed: () => setState(() => _enteringSongManually = false),
-              child: const Text('検索に戻る'),
+              child: Text('検索に戻る', style: TextStyle(color: kashideSecondaryText(context))),
             ),
           ],
         ],
@@ -378,7 +396,7 @@ class _ArtistSuggestion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: kashidePostCardBackground(context),
       borderRadius: BorderRadius.circular(13),
       child: InkWell(
         onTap: onTap,
@@ -387,13 +405,13 @@ class _ArtistSuggestion extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: const Color(0xFFE9E6EA)),
+            border: Border.all(color: kashideChipBorder(context)),
           ),
           child: Row(
             children: [
               const Icon(
                 Icons.music_note_rounded,
-                color: Color(0xFFB78394),
+                color: mainColor,
                 size: 19,
               ),
               const SizedBox(width: 7),
@@ -402,16 +420,16 @@ class _ArtistSuggestion extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF39363D),
+                    color: kashidePrimaryText(context),
                   ),
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFFB7B2BA),
+                color: kashideSecondaryText(context),
                 size: 18,
               ),
             ],
@@ -689,9 +707,9 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Material(
         color: isAnchor
-            ? const Color(0xFFFFE4EC)
+            ? kashideAvatarAccentFill(context)
             : isSelected
-            ? const Color(0xFFFFF1F5)
+            ? kashideFilterBannerFill(context)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
@@ -720,9 +738,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                     style: TextStyle(
                       fontSize: 16,
                       height: 1.55,
-                      color: isAnchor || isSelected
-                          ? const Color(0xFF3B3035)
-                          : const Color(0xFF38343A),
+                      color: kashidePrimaryText(context),
                     ),
                   ),
                 ),
@@ -772,7 +788,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                     ),
                     Text(
                       widget.song.artist,
-                      style: const TextStyle(color: Colors.black54),
+                      style: TextStyle(color: kashideSecondaryText(context)),
                     ),
                   ],
                 ),
@@ -786,25 +802,25 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.lyrics_outlined,
                       size: 38,
-                      color: Color(0xFFB9B3BB),
+                      color: kashideSecondaryText(context),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       _error ?? 'この曲の歌詞が見つかりませんでした',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
-                        color: Color(0xFF49464D),
+                        color: kashidePrimaryText(context),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       '歌詞を入力して、載せたい範囲を選べます',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: Color(0xFF85818A)),
+                      style: TextStyle(fontSize: 13, color: kashideSecondaryText(context)),
                     ),
                     const SizedBox(height: 18),
                     FilledButton.icon(
@@ -831,12 +847,12 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               '歌詞サイトなどで確認した内容を貼り付けてください。投稿前に載せる範囲を選べます。',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.45,
-                color: Color(0xFF777780),
+                color: kashideSecondaryText(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -852,7 +868,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                 decoration: InputDecoration(
                   hintText: 'ここに歌詞を貼り付け',
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: kashideInputFillColor(context),
                   alignLabelWithHint: true,
                   contentPadding: const EdgeInsets.all(14),
                   border: OutlineInputBorder(
@@ -860,12 +876,12 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: Color(0xFFE5E3E8)),
+                    borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: Color(0xFFD8B5C1),
+                    borderSide: BorderSide(
+                      color: mainColor.withValues(alpha: 0.65),
                       width: 1.2,
                     ),
                   ),
@@ -920,6 +936,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
     final over = _selectionOverLimit;
     final totalLen = _combinedLength;
     return Scaffold(
+      backgroundColor: kashideFormScaffoldBackground(context),
       body: Column(
         children: [
           ScreenTop(title: widget.song.title),
@@ -950,8 +967,8 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                                   ),
                                   Text(
                                     widget.song.artist,
-                                    style: const TextStyle(
-                                      color: Colors.black54,
+                                    style: TextStyle(
+                                      color: kashideSecondaryText(context),
                                     ),
                                   ),
                                 ],
@@ -964,7 +981,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                           child: Material(
-                            color: const Color(0xFFFFF0F5),
+                            color: kashideFilterBannerFill(context),
                             borderRadius: BorderRadius.circular(10),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(12),
@@ -995,7 +1012,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                                         style: TextStyle(
                                           fontSize: 13,
                                           height: 1.35,
-                                          color: Color(0xFF65545B),
+                                          color: kashideFilterBannerText(context),
                                         ),
                                       ),
                                     ),
@@ -1007,10 +1024,10 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                                       ),
                                       onPressed: () =>
                                           setState(() => _showGuide = false),
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.close,
                                         size: 20,
-                                        color: Color(0xFF536471),
+                                        color: kashideSecondaryText(context),
                                       ),
                                     ),
                                   ],
@@ -1035,7 +1052,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                         width: double.infinity,
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: kashidePostCardBackground(context),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.06),
@@ -1061,7 +1078,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                               style: TextStyle(
                                 color: (over || _totalOverLimit)
                                     ? Colors.red
-                                    : Colors.black54,
+                                    : kashideSecondaryText(context),
                               ),
                             ),
                             if (_selected.isNotEmpty) ...[
@@ -1082,7 +1099,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                                   label: const Text('範囲を微調整'),
                                   style: TextButton.styleFrom(
                                     visualDensity: VisualDensity.compact,
-                                    foregroundColor: const Color(0xFF9D6477),
+                                    foregroundColor: mainColor,
                                   ),
                                 ),
                               ),
@@ -1093,7 +1110,7 @@ class _LyricsSelectPageState extends State<LyricsSelectPage> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 6),
                                   child: Material(
-                                    color: const Color(0xFFFFF7F8),
+                                    color: kashideSoftPinkSurface(context),
                                     borderRadius: BorderRadius.circular(10),
                                     child: ListTile(
                                       dense: true,
@@ -1185,9 +1202,9 @@ class _LyricRangeFineTuneSheetState extends State<_LyricRangeFineTuneSheet> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 '歌詞を長押しし、両端のハンドルを動かしてください',
-                style: TextStyle(fontSize: 13, color: Color(0xFF85818A)),
+                style: TextStyle(fontSize: 13, color: kashideSecondaryText(context)),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -1220,7 +1237,7 @@ class _LyricRangeFineTuneSheetState extends State<_LyricRangeFineTuneSheet> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F5),
+                  color: kashideFilterBannerFill(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -1231,8 +1248,8 @@ class _LyricRangeFineTuneSheetState extends State<_LyricRangeFineTuneSheet> {
                     fontSize: 14,
                     height: 1.4,
                     color: _adjustedText.isEmpty
-                        ? const Color(0xFF96919A)
-                        : const Color(0xFF49434A),
+                        ? kashideSecondaryText(context)
+                        : kashidePrimaryText(context),
                   ),
                 ),
               ),
@@ -1267,7 +1284,7 @@ class _Artwork extends StatelessWidget {
           ? Container(
               width: 48,
               height: 48,
-              color: const Color(0xFFFFE4EC),
+              color: kashideAvatarAccentFill(context),
               child: const Icon(Icons.music_note, color: mainColor),
             )
           : Image.network(url!, width: 48, height: 48, fit: BoxFit.cover),

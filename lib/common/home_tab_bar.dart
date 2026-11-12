@@ -112,12 +112,10 @@ class _CenterPostButton extends StatelessWidget {
 
   final VoidCallback onTap;
 
-  /// 白タブバー上でも投稿ボタンとスライドする選択円を区別しやすい色。
-  static const _postFill = Color(0xFFFFE4EC);
-  static const _postRing = Color(0xFFFF749E);
-
   @override
   Widget build(BuildContext context) {
+    final postFill = kashideAvatarAccentFill(context);
+    const postRing = Color(0xFFFF749E);
     return SizedBox(
       height: HomeTabBar._barHeight,
       child: Align(
@@ -135,8 +133,8 @@ class _CenterPostButton extends StatelessWidget {
               child: Ink(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _postFill,
-                  border: Border.all(color: _postRing, width: 2),
+                  color: postFill,
+                  border: Border.all(color: postRing, width: 2),
                 ),
                 child: const SizedBox(
                   width: HomeTabBar._postSize,

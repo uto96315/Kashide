@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/timeline/swipe_deck_tutorial_cue.dart';
 import 'package:str_gram_beta/timeline/timeline_view_tutorial_cue.dart';
 
@@ -259,7 +260,7 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
                   child: SizedBox(
                     width: cardWidth,
                     child: Material(
-                      color: Colors.white,
+                      color: kashidePostCardBackground(context),
                       elevation: 12,
                       borderRadius: BorderRadius.circular(18),
                       child: Padding(
@@ -279,19 +280,19 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
                             const SizedBox(height: 8),
                             Text(
                               widget.steps[_step].title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF1C1C1E),
+                                color: kashidePrimaryText(context),
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               widget.steps[_step].description,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 height: 1.5,
-                                color: Color(0xFF3A3A3C),
+                                color: kashideSecondaryText(context),
                               ),
                             ),
                             const SizedBox(height: 12),

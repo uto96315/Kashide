@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/app_dialog.dart';
 import 'package:str_gram_beta/common/empty_state.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
@@ -14,7 +15,7 @@ class BlockedUsersPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final blockList = ref.watch(blockListProvider);
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F7),
+      backgroundColor: kashideGroupedBackground(context),
       body: Column(
         children: [
           const ScreenTop(title: 'ブロック中のユーザー'),
@@ -34,14 +35,20 @@ class BlockedUsersPage extends ConsumerWidget {
                         itemBuilder: (context, index) {
                           final entry = blockList.entries[index];
                           return Material(
-                            color: Colors.white,
+                            color: kashidePostCardBackground(context),
                             borderRadius: BorderRadius.circular(12),
                             child: ListTile(
                               title: Text(
                                 entry.userName,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: kashidePrimaryText(context),
+                                ),
                               ),
-                              subtitle: const Text('投稿が表示されません'),
+                              subtitle: Text(
+                                '投稿が表示されません',
+                                style: TextStyle(color: kashideSecondaryText(context)),
+                              ),
                               trailing: TextButton(
                                 onPressed: () async {
                                   final ok = await showAppConfirm(

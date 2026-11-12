@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -25,11 +26,13 @@ class PostDetailPage extends ConsumerWidget {
     final icon = model.userIconUrl;
     final hasIcon = icon != null && icon.isNotEmpty && icon != 'null';
     final genres = model.genreList.whereType<String>().where((g) => g.isNotEmpty);
+    final primary = kashidePrimaryText(context);
+    final secondary = kashideSecondaryText(context);
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF2F2F7),
+        backgroundColor: kashideGroupedBackground(context),
         body: Column(
           children: [
             const ScreenTop(),
@@ -43,9 +46,9 @@ class PostDetailPage extends ConsumerWidget {
                         children: [
                           DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: kashidePostCardBackground(context),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE5E5EA)),
+                              border: Border.all(color: Theme.of(context).dividerColor),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
@@ -56,9 +59,11 @@ class PostDetailPage extends ConsumerWidget {
                                     children: [
                                       CircleAvatar(
                                         radius: 18,
-                                        backgroundColor: const Color(0xFFE5E5EA),
+                                        backgroundColor: kashideAvatarPlaceholderFill(context),
                                         backgroundImage: hasIcon ? NetworkImage(icon) : null,
-                                        child: hasIcon ? null : const Icon(Icons.person, color: Color(0xFF8E8E93)),
+                                        child: hasIcon
+                                            ? null
+                                            : Icon(Icons.person, color: secondary),
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
@@ -74,7 +79,11 @@ class PostDetailPage extends ConsumerWidget {
                                                 },
                                           child: Text(
                                             model.posterName ?? '読み込み中...',
-                                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF1C1C1E)),
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: primary,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -82,20 +91,29 @@ class PostDetailPage extends ConsumerWidget {
                                   ),
                                   if ((model.explanation ?? '').trim().isNotEmpty) ...[
                                     const SizedBox(height: 12),
-                                    Text(model.explanation!, style: const TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF3A3A3C))),
+                                    Text(
+                                      model.explanation!,
+                                      style: TextStyle(fontSize: 14, height: 1.45, color: primary),
+                                    ),
                                   ],
                                   const SizedBox(height: 12),
                                   Container(
                                     width: double.infinity,
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF2F2F7),
+                                      color: kashidePostLyricsFill(context),
                                       borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(color: kashidePostLyricsBorder(context)),
                                     ),
                                     child: PostLyricsText(
                                       text: model.postText ?? '',
                                       segments: model.textSegments,
-                                      style: const TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w600, color: Color(0xFF1C1C1E)),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        height: 1.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: primary,
+                                      ),
                                     ),
                                   ),
                                   if (genres.isNotEmpty) ...[
@@ -107,15 +125,18 @@ class PostDetailPage extends ConsumerWidget {
                                         for (final genre in genres)
                                           GestureDetector(
                                             onTap: () {
-                                              Navigator.push(context, MaterialPageRoute(builder: (_) => GenrePage(genre, 'genre')));
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(builder: (_) => GenrePage(genre, 'genre')),
+                                              );
                                             },
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFF2F2F7),
+                                                color: kashideSegmentTrackFill(context),
                                                 borderRadius: BorderRadius.circular(12),
                                               ),
-                                              child: Text(genre, style: const TextStyle(fontSize: 12, color: Color(0xFF3A3A3C))),
+                                              child: Text(genre, style: TextStyle(fontSize: 12, color: primary)),
                                             ),
                                           ),
                                       ],
@@ -129,29 +150,39 @@ class PostDetailPage extends ConsumerWidget {
                                           onTap: model.singName == null
                                               ? null
                                               : () {
-                                                  Navigator.push(context, MaterialPageRoute(builder: (_) => GenrePage(model.singName!, 'singName')));
+                                                  Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (_) => GenrePage(model.singName!, 'singName'),
+                                                    ),
+                                                  );
                                                 },
                                           child: Text(
                                             model.singName ?? '',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1C1C1E)),
+                                            style: TextStyle(fontWeight: FontWeight.w700, color: primary),
                                           ),
                                         ),
                                       ),
-                                      const Text('  ·  ', style: TextStyle(color: Color(0xFF8E8E93))),
+                                      Text('  ·  ', style: TextStyle(color: secondary)),
                                       Flexible(
                                         child: GestureDetector(
                                           onTap: model.singerName == null
                                               ? null
                                               : () {
-                                                  Navigator.push(context, MaterialPageRoute(builder: (_) => GenrePage(model.singerName!, 'artist')));
+                                                  Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (_) => GenrePage(model.singerName!, 'artist'),
+                                                    ),
+                                                  );
                                                 },
                                           child: Text(
                                             model.singerName ?? '',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(color: Color(0xFF8E8E93)),
+                                            style: TextStyle(color: secondary),
                                           ),
                                         ),
                                       ),
@@ -178,7 +209,11 @@ class PostDetailPage extends ConsumerWidget {
                                                 mode: LaunchMode.externalApplication,
                                               );
                                             },
-                                            icon: const Icon(Icons.play_circle_outline_rounded, size: 26, color: mainColor),
+                                            icon: const Icon(
+                                              Icons.play_circle_outline_rounded,
+                                              size: 26,
+                                              color: mainColor,
+                                            ),
                                           );
                                         },
                                       ),
@@ -187,9 +222,12 @@ class PostDetailPage extends ConsumerWidget {
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Icon(Icons.chat_bubble_outline, size: 22, color: Color(0xFF8E8E93)),
+                                            Icon(Icons.chat_bubble_outline, size: 22, color: secondary),
                                             const SizedBox(width: 6),
-                                            Text('${model.commentsList.length}', style: const TextStyle(fontSize: 15, color: Color(0xFF8E8E93))),
+                                            Text(
+                                              '${model.commentsList.length}',
+                                              style: TextStyle(fontSize: 15, color: secondary),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -207,7 +245,7 @@ class PostDetailPage extends ConsumerWidget {
                                             genres: genres.toList(),
                                           ),
                                         ),
-                                        icon: const Icon(Icons.ios_share_rounded, color: Color(0xFF8E8E93)),
+                                        icon: Icon(Icons.ios_share_rounded, color: secondary),
                                       ),
                                     ],
                                   ),
@@ -216,9 +254,16 @@ class PostDetailPage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 20),
-                          const Padding(
-                            padding: EdgeInsets.only(left: 4, bottom: 8),
-                            child: Text('コメント', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF3A3A3C))),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 8),
+                            child: Text(
+                              'コメント',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: primary,
+                              ),
+                            ),
                           ),
                           CommentArea(id, model.commentsList),
                         ],
@@ -270,11 +315,12 @@ class _CommentComposerBar extends StatelessWidget {
     final hasImage = userImageUrl != null && userImageUrl!.isNotEmpty && userImageUrl != 'null';
     final len = controller.text.length;
     final showLimit = len >= 160;
+    final secondary = kashideSecondaryText(context);
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFEFF3F4))),
+      decoration: BoxDecoration(
+        color: kashidePostCardBackground(context),
+        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(12, 10, 12, 10 + bottomInset),
@@ -285,9 +331,9 @@ class _CommentComposerBar extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: CircleAvatar(
                 radius: 18,
-                backgroundColor: const Color(0xFFE5E5EA),
+                backgroundColor: kashideAvatarPlaceholderFill(context),
                 backgroundImage: hasImage ? NetworkImage(userImageUrl!) : null,
-                child: hasImage ? null : const Icon(Icons.person, size: 18, color: Color(0xFF8E8E93)),
+                child: hasImage ? null : Icon(Icons.person, size: 18, color: secondary),
               ),
             ),
             const SizedBox(width: 10),
@@ -295,7 +341,7 @@ class _CommentComposerBar extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 40),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF2F2F7),
+                  color: kashideSearchFieldFill(context),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
@@ -309,12 +355,14 @@ class _CommentComposerBar extends StatelessWidget {
                         minLines: 1,
                         maxLines: 4,
                         textInputAction: TextInputAction.newline,
+                        style: TextStyle(color: kashidePrimaryText(context)),
                         buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'コメントを追加…',
+                          hintStyle: TextStyle(color: secondary),
                           border: InputBorder.none,
                           isDense: true,
-                          contentPadding: EdgeInsets.symmetric(vertical: 8),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 8),
                         ),
                         onChanged: onChanged,
                       ),
@@ -326,7 +374,7 @@ class _CommentComposerBar extends StatelessWidget {
                           '$len/$_maxLen',
                           style: TextStyle(
                             fontSize: 11,
-                            color: len >= _maxLen ? const Color(0xFFFF3B30) : const Color(0xFF8E8E93),
+                            color: len >= _maxLen ? const Color(0xFFFF3B30) : secondary,
                           ),
                         ),
                       ),
@@ -338,7 +386,7 @@ class _CommentComposerBar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Material(
-                color: canSend ? mainColor : const Color(0xFFE5E5EA),
+                color: canSend ? mainColor : kashideAvatarPlaceholderFill(context),
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -349,7 +397,7 @@ class _CommentComposerBar extends StatelessWidget {
                     child: Icon(
                       Icons.arrow_upward_rounded,
                       size: 20,
-                      color: canSend ? Colors.white : const Color(0xFFAEAEB2),
+                      color: canSend ? Colors.white : secondary,
                     ),
                   ),
                 ),

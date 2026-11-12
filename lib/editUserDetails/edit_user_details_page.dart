@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/network_image_utils.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/providers.dart';
@@ -33,6 +34,7 @@ class EditUserDetailsPage extends ConsumerWidget {
           FocusScope.of(context).unfocus();
         },
         child: Scaffold(
+          backgroundColor: kashideFormScaffoldBackground(context),
           body: Column(
             children: [
               ScreenTop(
@@ -76,9 +78,9 @@ class EditUserDetailsPage extends ConsumerWidget {
                             width: 100,
                             height: 100,
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey),
+                              border: Border.all(color: Theme.of(context).dividerColor),
                               borderRadius: BorderRadius.circular(100),
-                              color: Colors.grey.shade200,
+                              color: kashideAvatarPlaceholderFill(context),
                               image: model.imageFile != null
                                   ? DecorationImage(
                                       image: FileImage(model.imageFile!),
@@ -94,20 +96,25 @@ class EditUserDetailsPage extends ConsumerWidget {
                             child: (model.imageFile != null ||
                                     isUsableNetworkImageUrl(model.userImageUrl))
                                 ? null
-                                : const Icon(Icons.person)),
+                                : Icon(Icons.person, color: kashideSecondaryText(context))),
                       ),
 
                       TextButton(
                         onPressed: ()async{
                           await model.pickImage();
                         },
-                        child: const Text("タップで画像を変更", style: TextStyle( color: Colors.grey)),
+                        child: Text(
+                          'タップで画像を変更',
+                          style: TextStyle(color: kashideSecondaryText(context)),
+                        ),
                       ),
 
                       // ユーザーネーム入力欄
                       TextField(
                         maxLength: 50,
                         controller: model.userNameController,
+                        style: kashideInputTextStyle(context),
+                        cursorColor: mainColor,
                         decoration:
                             const InputDecoration(labelText: "ユーザーネーム(必須)"),
                         onChanged: (text) {
@@ -121,6 +128,8 @@ class EditUserDetailsPage extends ConsumerWidget {
                         controller: model.userIntroductionController,
                         maxLines: null,
                         maxLength: 150,
+                        style: kashideInputTextStyle(context),
+                        cursorColor: mainColor,
                         decoration:
                             const InputDecoration(labelText: "自己紹介(任意)"),
                         onChanged: (text) {
@@ -131,29 +140,36 @@ class EditUserDetailsPage extends ConsumerWidget {
 
                       // 年代選択欄
                       Row(
-                        children: const [
-                          Text("年代",
-                              style: TextStyle(
-                                  fontSize: 16, color: Colors.black54)),
-                          SizedBox(width: 10),
+                        children: [
+                          Text(
+                            '年代',
+                            style: TextStyle(fontSize: 16, color: kashideSecondaryText(context)),
+                          ),
+                          const SizedBox(width: 10),
                         ],
                       ),
                       SizedBox(
                         height: 50,
-                        child: DropdownButton(
+                        child: DropdownButton<String>(
                             isExpanded: true,
+                            dropdownColor: kashideSurfaceElevated(context),
                             value: model.userAge,
-                            hint: const Text("選択してください(任意)",
-                                style: TextStyle(fontSize: 15)),
+                            style: kashideInputTextStyle(context, fontSize: 15),
+                            hint: Text(
+                              "選択してください(任意)",
+                              style: TextStyle(fontSize: 15, color: kashideSecondaryText(context)),
+                            ),
                             items: [
                               for (int i = 1; i < 10; i++) ...{
                                 DropdownMenuItem(
                                   value: "${i}0代",
-                                  child: Text("${i}0代"),
+                                  child: Text("${i}0代", style: kashideInputTextStyle(context, fontSize: 15)),
                                 )
                               },
-                              const DropdownMenuItem(
-                                  value: "99以上", child: Text("それ以上"))
+                              DropdownMenuItem(
+                                value: "99以上",
+                                child: Text("それ以上", style: kashideInputTextStyle(context, fontSize: 15)),
+                              )
                             ],
                             onChanged: (select) {
                               model.setUserAge(select ?? "error");
@@ -163,23 +179,30 @@ class EditUserDetailsPage extends ConsumerWidget {
 
                       // 性別入力欄
                       Row(
-                        children: const [
-                          Text("性別",
-                              style: TextStyle(
-                                  fontSize: 16, color: Colors.black54)),
-                          SizedBox(width: 10),
+                        children: [
+                          Text(
+                            '性別',
+                            style: TextStyle(fontSize: 16, color: kashideSecondaryText(context)),
+                          ),
+                          const SizedBox(width: 10),
                         ],
                       ),
                       SizedBox(
                         height: 50,
-                        child: DropdownButton(
+                        child: DropdownButton<String>(
                             isExpanded: true,
+                            dropdownColor: kashideSurfaceElevated(context),
                             value: model.userGender ?? "",
-                            hint: const Text("選択してください(任意)",
-                                style: TextStyle(fontSize: 15)),
+                            style: kashideInputTextStyle(context, fontSize: 15),
+                            hint: Text(
+                              "選択してください(任意)",
+                              style: TextStyle(fontSize: 15, color: kashideSecondaryText(context)),
+                            ),
                             items: model.genderList
                                 .map((String gender) => DropdownMenuItem(
-                                    value: gender, child: Text(gender ?? "")))
+                                      value: gender,
+                                      child: Text(gender, style: kashideInputTextStyle(context, fontSize: 15)),
+                                    ))
                                 .toList(),
                             onChanged: (select) {
                               model.setUserGender(select ?? "error");
@@ -189,11 +212,12 @@ class EditUserDetailsPage extends ConsumerWidget {
 
                       // 興味選択欄
                       Row(
-                        children: const [
-                          Text("興味があるジャンル(複数選択可能)",
-                              style: TextStyle(
-                                  fontSize: 16, color: Colors.black54)),
-                          SizedBox(width: 10),
+                        children: [
+                          Text(
+                            '興味があるジャンル(複数選択可能)',
+                            style: TextStyle(fontSize: 16, color: kashideSecondaryText(context)),
+                          ),
+                          const SizedBox(width: 10),
                         ],
                       ),
                       const SizedBox(height: 15),
@@ -223,16 +247,16 @@ class EditUserDetailsPage extends ConsumerWidget {
                                       Radius.circular(32)),
                                   border: Border.all(
                                     width: 2,
-                                    color:
-                                        (isSelected) ? mainColor : Colors.grey,
+                                    color: isSelected ? mainColor : kashideChipBorder(context),
                                   ),
-                                  color: isSelected ? mainColor : null,
+                                  color: isSelected ? mainColor : kashideChipUnselectedFill(context),
                                 ),
                                 child: Text(
                                   tag,
                                   style: TextStyle(
-                                    color:
-                                        isSelected ? Colors.white : Colors.grey,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : kashideSecondaryText(context),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

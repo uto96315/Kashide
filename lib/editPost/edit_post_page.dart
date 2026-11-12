@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/primary_button.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/providers.dart';
@@ -41,6 +42,7 @@ class EditPostPage extends ConsumerWidget {
       youtubeLink: youtubeLink,
     )));
     return Scaffold(
+        backgroundColor: kashideFormScaffoldBackground(context),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -74,6 +76,8 @@ class EditPostPage extends ConsumerWidget {
                       controller: model.explanationController,
                       maxLines: null,
                       maxLength: 300,
+                      style: kashideInputTextStyle(context),
+                      cursorColor: mainColor,
                       decoration: const InputDecoration(
                         labelText: "この曲への思い（任意）",
                       ),
@@ -91,8 +95,11 @@ class EditPostPage extends ConsumerWidget {
                       );
                       if (quote != null) model.applyQuote(quote);
                     },
-                    icon: const Icon(Icons.library_music),
-                    label: const Text('曲と歌詞の範囲を選び直す'),
+                    icon: Icon(Icons.library_music, color: kashideSecondaryText(context)),
+                    label: Text(
+                      '曲と歌詞の範囲を選び直す',
+                      style: TextStyle(color: kashidePrimaryText(context)),
+                    ),
                   ),
                   const SizedBox(height: 8),
 
@@ -103,14 +110,16 @@ class EditPostPage extends ConsumerWidget {
                       controller: model.postLyricsController,
                       maxLines: null,
                       maxLength: 300,
+                      style: kashideInputTextStyle(context),
+                      cursorColor: mainColor,
                       decoration: InputDecoration(
                         labelText: "心に響いた歌詞を入力しましょう(必須)",
-                          suffixIcon: IconButton(
-                              onPressed: (){
-                                model.pasteText(model.postLyricsController); // todo: チェックこれ何
-                              },
-                              icon: const Icon(Icons.paste)
-                          )
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            model.pasteText(model.postLyricsController);
+                          },
+                          icon: Icon(Icons.paste, color: kashideSecondaryText(context)),
+                        ),
                       ),
                       onChanged: (text) {
                         model.setLyrics(text);
@@ -125,14 +134,16 @@ class EditPostPage extends ConsumerWidget {
                     child: TextField(
                       controller: model.postSingerController,
                       maxLength: 50,
+                      style: kashideInputTextStyle(context),
+                      cursorColor: mainColor,
                       decoration: InputDecoration(
                         labelText: "歌手名(任意)",
-                          suffixIcon: IconButton(
-                              onPressed: (){
-                                model.pasteText(model.postSingerController);
-                              },
-                              icon: const Icon(Icons.paste)
-                          )
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            model.pasteText(model.postSingerController);
+                          },
+                          icon: Icon(Icons.paste, color: kashideSecondaryText(context)),
+                        ),
                       ),
                       onChanged: (text) {
                         model.setSinger(text);
@@ -148,14 +159,16 @@ class EditPostPage extends ConsumerWidget {
                     child: TextField(
                       controller: model.postSingNameController,
                       maxLength: 50,
+                      style: kashideInputTextStyle(context),
+                      cursorColor: mainColor,
                       decoration: InputDecoration(
                         labelText: "曲名(任意)",
-                          suffixIcon: IconButton(
-                              onPressed: (){
-                                model.pasteText(model.postSingNameController);
-                              },
-                              icon: const Icon(Icons.paste)
-                          )
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            model.pasteText(model.postSingNameController);
+                          },
+                          icon: Icon(Icons.paste, color: kashideSecondaryText(context)),
+                        ),
                       ),
                       onChanged: (text) {
                         model.setSing(text);
@@ -172,14 +185,14 @@ class EditPostPage extends ConsumerWidget {
                       controller: model.youtubeLinkController,
                       maxLines: 1,
                       maxLength: 200,
+                      style: kashideInputTextStyle(context),
+                      cursorColor: mainColor,
                       decoration: InputDecoration(
                         labelText: "Youtubeリンク",
-                          suffixIcon: IconButton(
-                              onPressed: (){
-                                // model.pasteText(model.youtubeLinkController);
-                              },
-                              icon: const Icon(Icons.paste)
-                          )
+                        suffixIcon: IconButton(
+                          onPressed: () {},
+                          icon: Icon(Icons.paste, color: kashideSecondaryText(context)),
+                        ),
                       ),
                       onChanged: (text){
                         model.setYoutubeLink(text);
@@ -193,18 +206,24 @@ class EditPostPage extends ConsumerWidget {
                   SizedBox(
                     width: MediaQuery.of(context).size.width*0.8,
                     child: Row(
-                      children: const [
-                        Text("ジャンル(タップで選択)", style: TextStyle( fontSize: 17, color: Colors.black54 ),),
-                        SizedBox( width: 10 ),
+                      children: [
+                        Text(
+                          'ジャンル(タップで選択)',
+                          style: TextStyle(fontSize: 17, color: kashideSecondaryText(context)),
+                        ),
+                        const SizedBox(width: 10),
                       ],
                     ),
                   ),
                   SizedBox(
                     width: MediaQuery.of(context).size.width*0.8,
                     child: Row(
-                      children: const [
-                        Text("※最大三つまで", style: TextStyle( fontSize: 12, color: Colors.black54 )),
-                        SizedBox( width: 10 ),
+                      children: [
+                        Text(
+                          '※最大三つまで',
+                          style: TextStyle(fontSize: 12, color: kashideSecondaryText(context)),
+                        ),
+                        const SizedBox(width: 10),
                       ],
                     ),
                   ),
@@ -231,15 +250,24 @@ class EditPostPage extends ConsumerWidget {
                                     horizontal: 15, vertical: 8),
                                 decoration: BoxDecoration(
                                     borderRadius: const BorderRadius.all(Radius.circular(32)),
-                                    border: Border.all(width: 2, color:
-                                    (model.selectedGenreList.contains(genre)) ? mainColor : Colors.blue),
-                                    color: Colors.white),
+                                    border: Border.all(
+                                      width: 2,
+                                      color: model.selectedGenreList.contains(genre)
+                                          ? mainColor
+                                          : kashideChipBorder(context),
+                                    ),
+                                    color: model.selectedGenreList.contains(genre)
+                                        ? kashideChipSelectedFill(context)
+                                        : kashideChipUnselectedFill(context)),
                                 child: RichText(
                                   text: TextSpan(children: [
                                     TextSpan(
                                         text: genre,
                                         style: TextStyle(
-                                            color: model.selectedGenreList.contains(genre) ? mainColor : Colors.blue)
+                                          color: model.selectedGenreList.contains(genre)
+                                              ? mainColor
+                                              : kashidePrimaryText(context),
+                                        )
                                     ),
                                   ]),
                                 )),
@@ -257,6 +285,8 @@ class EditPostPage extends ConsumerWidget {
                       controller: model.genreController,
                       enabled: model.genreMaxLength,
                       maxLength: 15,
+                      style: kashideInputTextStyle(context),
+                      cursorColor: mainColor,
                       decoration: const InputDecoration(
                         labelText: "ジャンルを追加する",
                         hintText: "エンターを押すことで追加できます",

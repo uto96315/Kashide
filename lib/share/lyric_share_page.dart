@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/providers.dart';
 
 const _kashideAppStoreUrl =
@@ -298,10 +299,10 @@ class _LyricSharePageState extends ConsumerState<LyricSharePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F3F7),
+      backgroundColor: kashideFormScaffoldBackground(context),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF3F3F7),
-        foregroundColor: const Color(0xFF222222),
+        backgroundColor: kashideFormScaffoldBackground(context),
+        foregroundColor: kashidePrimaryText(context),
         elevation: 0,
         toolbarHeight: 44,
       ),
@@ -338,12 +339,12 @@ class _LyricSharePageState extends ConsumerState<LyricSharePage> {
               ),
               Row(
                 children: [
-                  const Text(
+                  Text(
                     '画像の比率',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF68636B),
+                      color: kashideSecondaryText(context),
                     ),
                   ),
                   const Spacer(),
@@ -389,7 +390,10 @@ class _LyricSharePageState extends ConsumerState<LyricSharePage> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text('文字の大きさ', style: const TextStyle(fontSize: 12)),
+                  Text(
+                    '文字の大きさ',
+                    style: TextStyle(fontSize: 12, color: kashideSecondaryText(context)),
+                  ),
                   Expanded(
                     child: Slider(
                       value: _fontSize,
@@ -418,7 +422,7 @@ class _LyricSharePageState extends ConsumerState<LyricSharePage> {
                       decoration: BoxDecoration(
                         color: index == _selectedBackgroundIndex
                             ? mainColor
-                            : const Color(0xFFC8C8CE),
+                            : kashideSecondaryText(context).withValues(alpha: 0.45),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),

@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/genre_browse_header.dart';
 import 'package:str_gram_beta/common/genre_empty_message.dart';
 import 'package:str_gram_beta/common/empty_state.dart';
@@ -102,11 +103,18 @@ class _GenreBody extends ConsumerWidget {
                   )
                 else ...[
                   const SizedBox(height: 4),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('投稿', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF3A3A3C))),
+                      child: Text(
+                        '投稿',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: kashidePrimaryText(context),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -158,31 +166,36 @@ class _PosterProfileHeader extends StatelessWidget {
     final name = model.profileUserName ?? fallbackName;
     final intro = model.profileIntroduction?.trim() ?? '';
 
+    final primary = kashidePrimaryText(context);
+    final secondary = kashideSecondaryText(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
       child: Column(
         children: [
           CircleAvatar(
             radius: 44,
-            backgroundColor: const Color(0xFFE5E5EA),
+            backgroundColor: kashideAvatarPlaceholderFill(context),
             backgroundImage: hasImage ? NetworkImage(image) : null,
-            child: hasImage ? null : const Icon(Icons.person, size: 44, color: Color(0xFF8E8E93)),
+            child: hasImage ? null : Icon(Icons.person, size: 44, color: secondary),
           ),
           const SizedBox(height: 12),
-          Text(name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF0F0F0F))),
+          Text(
+            name,
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: primary),
+          ),
           if (intro.isNotEmpty && intro != '未設定') ...[
             const SizedBox(height: 8),
             Text(
               intro,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, height: 1.45, color: Color(0xFF3A3A3C)),
+              style: TextStyle(fontSize: 15, height: 1.45, color: primary),
             ),
           ],
           if (model.postCount != null) ...[
             const SizedBox(height: 10),
             Text(
               '${model.postCount}件の投稿',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF536471)),
+              style: TextStyle(fontSize: 14, color: secondary),
             ),
           ],
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:str_gram_beta/common/genre_browse_scene.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 
 /// ジャンル絞り込み結果のヘッダ（検索 Browse と同系統の写真タイル）。
 class GenreBrowseHeader extends StatelessWidget {
@@ -15,6 +16,11 @@ class GenreBrowseHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = genreBrowseImageFor(genre);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = kashidePrimaryText(context);
+    final secondary = kashideSecondaryText(context);
+    final veil = isDark ? Colors.black : Colors.white;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
@@ -28,7 +34,7 @@ class GenreBrowseHeader extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Opacity(
-                    opacity: 0.92,
+                    opacity: isDark ? 0.75 : 0.92,
                     child: Image.asset(asset, fit: BoxFit.cover),
                   ),
                   DecoratedBox(
@@ -37,29 +43,11 @@ class GenreBrowseHeader extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.white.withValues(alpha: 0.38),
-                          Colors.white.withValues(alpha: 0.14),
-                          Colors.white.withValues(alpha: 0.06),
+                          veil.withValues(alpha: isDark ? 0.35 : 0.38),
+                          veil.withValues(alpha: isDark ? 0.2 : 0.14),
+                          veil.withValues(alpha: isDark ? 0.55 : 0.06),
                         ],
                         stops: const [0, 0.5, 1],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 72,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withValues(alpha: 0),
-                            Colors.white.withValues(alpha: 0.9),
-                          ],
-                        ),
                       ),
                     ),
                   ),
@@ -71,19 +59,19 @@ class GenreBrowseHeader extends StatelessWidget {
                         const Spacer(),
                         Text(
                           genre,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             height: 1.2,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1C1C1E),
+                            color: isDark ? Colors.white : primary,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '$postCount件の投稿',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: Color(0xFF536471),
+                            color: isDark ? Colors.white70 : secondary,
                           ),
                         ),
                       ],
@@ -119,16 +107,16 @@ class QueryResultHeader extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF0F0F0F),
+              color: kashidePrimaryText(context),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: const TextStyle(fontSize: 14, color: Color(0xFF536471)),
+            style: TextStyle(fontSize: 14, color: kashideSecondaryText(context)),
           ),
         ],
       ),

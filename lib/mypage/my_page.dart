@@ -44,9 +44,6 @@ String _myPageDisplayName({
 }
 
 class _MyPageState extends ConsumerState<MyPage> {
-  static const _primaryText = Color(0xFF0F1419);
-  static const _secondaryText = Color(0xFF536471);
-
   final _scrollController = ScrollController();
   final _postsSectionKey = GlobalKey();
 
@@ -104,6 +101,9 @@ class _MyPageState extends ConsumerState<MyPage> {
     final postCount = model.postsReady ? '${model.userPostsList.length}' : '—';
     final likedCount = model.likedCountReady ? '${model.likedPostsCount}' : '—';
 
+    final primary = kashidePrimaryText(context);
+    final secondary = kashideSecondaryText(context);
+
     return Scaffold(
       key: model.sidebarKey,
       backgroundColor: kashideGroupedBackground(context),
@@ -121,7 +121,7 @@ class _MyPageState extends ConsumerState<MyPage> {
           slivers: [
             SliverToBoxAdapter(
               child: ColoredBox(
-                color: Colors.white,
+                color: kashidePostCardBackground(context),
                 child: SafeArea(
                   bottom: false,
                   child: Column(
@@ -137,7 +137,7 @@ class _MyPageState extends ConsumerState<MyPage> {
                           const Spacer(),
                           IconButton(
                             onPressed: () => model.sidebarKey.currentState?.openEndDrawer(),
-                            icon: const Icon(CupertinoIcons.bars, size: 24, color: _primaryText),
+                            icon: Icon(CupertinoIcons.bars, size: 24, color: primary),
                           ),
                         ],
                       ),
@@ -145,19 +145,19 @@ class _MyPageState extends ConsumerState<MyPage> {
                     const SizedBox(height: 8),
                     CircleAvatar(
                       radius: 40,
-                      backgroundColor: const Color(0xFFE7E9EA),
+                      backgroundColor: kashideAvatarPlaceholderFill(context),
                       backgroundImage: hasAvatar ? NetworkImage(model.userImageURL!) : null,
                       child: hasAvatar
                           ? null
-                          : const Icon(CupertinoIcons.person_fill, size: 40, color: _secondaryText),
+                          : Icon(CupertinoIcons.person_fill, size: 40, color: secondary),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       displayName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: _primaryText,
+                        color: primary,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -166,7 +166,7 @@ class _MyPageState extends ConsumerState<MyPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Material(
-                          color: const Color(0xFFFFF3F6),
+                          color: kashideSoftPinkSurface(context),
                           borderRadius: BorderRadius.circular(12),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
@@ -183,19 +183,19 @@ class _MyPageState extends ConsumerState<MyPage> {
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: const [
+                                      children: [
                                         Text(
                                           'メールアドレスを登録',
                                           style: TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFF1C1C1E),
+                                            color: primary,
                                           ),
                                         ),
-                                        SizedBox(height: 2),
+                                        const SizedBox(height: 2),
                                         Text(
                                           'データを残して別の端末でも使えます',
-                                          style: TextStyle(fontSize: 12, color: Color(0xFF8E8E93)),
+                                          style: TextStyle(fontSize: 12, color: secondary),
                                         ),
                                       ],
                                     ),
@@ -215,7 +215,7 @@ class _MyPageState extends ConsumerState<MyPage> {
                         child: Text(
                           model.userIntroduction!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 15, height: 1.45, color: _secondaryText),
+                          style: TextStyle(fontSize: 15, height: 1.45, color: secondary),
                         ),
                       ),
                     ],
@@ -242,7 +242,7 @@ class _MyPageState extends ConsumerState<MyPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Divider(height: 1, thickness: 0.5, color: Color(0xFFEFF3F4)),
+                    Divider(height: 1, thickness: 0.5, color: Theme.of(context).dividerColor),
                   ],
                   ),
                 ),
@@ -331,15 +331,14 @@ class _ProfileStatsBar extends StatelessWidget {
   final VoidCallback onLiked;
   final VoidCallback onPlaylists;
 
-  static const _border = Color(0xFFE5E5EA);
-
   @override
   Widget build(BuildContext context) {
+    final border = Theme.of(context).dividerColor;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F7F8),
+        color: kashideSegmentTrackFill(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _border),
+        border: Border.all(color: border),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -352,7 +351,7 @@ class _ProfileStatsBar extends StatelessWidget {
                 onTap: onPosts,
               ),
             ),
-            const VerticalDivider(width: 1, thickness: 1, color: _border),
+            VerticalDivider(width: 1, thickness: 1, color: border),
             Expanded(
               child: _ProfileStatCell(
                 value: likedCount,
@@ -361,7 +360,7 @@ class _ProfileStatsBar extends StatelessWidget {
                 onTap: onLiked,
               ),
             ),
-            const VerticalDivider(width: 1, thickness: 1, color: _border),
+            VerticalDivider(width: 1, thickness: 1, color: border),
             Expanded(
               child: _ProfileStatCell(
                 value: playlistCount,
@@ -406,11 +405,11 @@ class _ProfileStatCell extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
-                  color: _MyPageState._primaryText,
+                  color: kashidePrimaryText(context),
                 ),
               ),
               const SizedBox(height: 4),
@@ -419,10 +418,10 @@ class _ProfileStatCell extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: _MyPageState._secondaryText,
+                  color: kashideSecondaryText(context),
                 ),
               ),
               const SizedBox(height: 6),

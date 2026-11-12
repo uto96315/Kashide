@@ -170,10 +170,19 @@ class _TimelineFilterSheetState extends State<_TimelineFilterSheet> {
               children: [
                 for (final genre in visibleGenres)
                   FilterChip(
-                    label: Text(genre),
+                    label: Text(
+                      genre,
+                      style: TextStyle(
+                        color: _genres.contains(genre)
+                            ? mainColor
+                            : kashidePrimaryText(context),
+                      ),
+                    ),
+                    backgroundColor: kashideChipUnselectedFill(context),
                     selected: _genres.contains(genre),
-                    selectedColor: mainColor.withValues(alpha: 0.2),
+                    selectedColor: mainColor.withValues(alpha: 0.28),
                     checkmarkColor: mainColor,
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                     onSelected: (selected) {
                       setState(() {
                         if (selected) {

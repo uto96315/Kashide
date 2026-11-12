@@ -26,6 +26,7 @@ class CardLyricsPane extends ConsumerStatefulWidget {
 
 class _CardLyricsPaneState extends ConsumerState<CardLyricsPane> {
   late final ScrollController _scroll;
+  final GlobalKey _focusedBlockKey = GlobalKey();
   var _focusedIndex = 0;
   String? _fullLyrics;
   var _fetchingFull = false;
@@ -73,6 +74,7 @@ class _CardLyricsPaneState extends ConsumerState<CardLyricsPane> {
           _fullLyrics = trimmed;
           _focusedIndex = _indexForPostedFocus(_allBlocks());
         });
+        _scheduleScrollToFocused();
       }
     } finally {
       _fetchingFull = false;
@@ -154,6 +156,29 @@ class _CardLyricsPaneState extends ConsumerState<CardLyricsPane> {
     return 0;
   }
 
+  void _scheduleScrollToFocused() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _scrollToFocusedBlock();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _scrollToFocusedBlock();
+      });
+    });
+  }
+
+  void _scrollToFocusedBlock() {
+    final blocks = _allBlocks();
+    if (blocks.length <= 1) return;
+    final ctx = _focusedBlockKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0.35,
+      duration: Duration.zero,
+    );
+  }
+
   String _displayText(String block) {
     return LyricLineBreakTuning.mergeShortContinuationLines(block);
   }
@@ -179,13 +204,16 @@ class _CardLyricsPaneState extends ConsumerState<CardLyricsPane> {
         children: [
           for (var i = 0; i < blocks.length; i++) ...[
             if (i > 0) const SizedBox(height: 18),
-            _LyricBlockTile(
-              text: _displayText(blocks[i]),
-              maxWidth: widget.maxWidth,
-              focused: i == focus,
-              isPosted: _isPostedBlock(blocks[i]),
-              dimmed: i != focus,
-              onTap: canSwitch ? () => setState(() => _focusedIndex = i) : null,
+            KeyedSubtree(
+              key: i == focus ? _focusedBlockKey : null,
+              child: _LyricBlockTile(
+                text: _displayText(blocks[i]),
+                maxWidth: widget.maxWidth,
+                focused: i == focus,
+                isPosted: _isPostedBlock(blocks[i]),
+                dimmed: i != focus,
+                onTap: canSwitch ? () => setState(() => _focusedIndex = i) : null,
+              ),
             ),
           ],
           if (hasFullContext)

@@ -267,7 +267,10 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
               child: Text(
                 model.filterLoadError ?? model.sortLoadError!,
-                style: const TextStyle(fontSize: 13, color: Color(0xFFCF6679)),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: kashideErrorBannerText(context),
+                ),
               ),
             ),
           if (model.filterClientGenreFallback &&
@@ -493,6 +496,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                                     ),
                                   for (final post in posts)
                                     TimelineLyricFeedCard(
+                                      key: ValueKey(post.id),
                                       post: post,
                                       onPlay: _toggleTimelinePreview,
                                       isPlaying:

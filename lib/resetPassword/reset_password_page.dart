@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
 import 'package:str_gram_beta/common/app_dialog.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/primary_button.dart';
 import 'package:str_gram_beta/common/screen_top.dart';
 import 'package:str_gram_beta/providers.dart';
@@ -19,7 +20,7 @@ class ResetPasswordPage extends ConsumerWidget {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFFFF7F8),
+        backgroundColor: kashideSoftPinkSurface(context),
         body: Column(
           children: [
             const ScreenTop(),
@@ -29,29 +30,29 @@ class ResetPasswordPage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         '登録しているメールアドレスに、再設定用のメールを送ります。',
-                        style: TextStyle(fontSize: 15, height: 1.5, color: Color(0xFF1C1C1E)),
+                        style: TextStyle(fontSize: 15, height: 1.5, color: kashidePrimaryText(context)),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         '届かないときは迷惑メールも確認してください。',
-                        style: TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF8E8E93)),
+                        style: TextStyle(fontSize: 13, height: 1.4, color: kashideSecondaryText(context)),
                       ),
                       const SizedBox(height: 20),
                       TextField(
                         controller: model.resetEmailController,
                         keyboardType: TextInputType.emailAddress,
                         onChanged: model.setEmail,
-                        style: const TextStyle(fontSize: 16, color: Color(0xFF1C1C1E)),
+                        style: TextStyle(fontSize: 16, color: kashidePrimaryText(context)),
                         cursorColor: mainColor,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'メールアドレス',
-                          hintStyle: TextStyle(color: Color(0xFFC7C7CC), fontSize: 16),
+                          hintStyle: TextStyle(color: kashideSecondaryText(context), fontSize: 16),
                           filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                          border: OutlineInputBorder(
+                          fillColor: kashideInputFillColor(context),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          border: const OutlineInputBorder(
                             borderRadius: BorderRadius.all(Radius.circular(12)),
                             borderSide: BorderSide.none,
                           ),
