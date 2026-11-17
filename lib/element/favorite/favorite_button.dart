@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/providers.dart';
 
 class FavoriteButton extends ConsumerWidget {
@@ -10,13 +11,11 @@ class FavoriteButton extends ConsumerWidget {
   final int? likedCount;
   final bool compact;
 
-  static const _muted = Color(0xFF536471);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final model = ref.watch(favoriteProvider(FavoriteArgs(postId, likedCount)));
     final liked = model.isLiked;
-    final color = liked ? mainColor : _muted;
+    final color = liked ? mainColor : kashideSecondaryText(context);
     final icon = liked ? Icons.favorite_rounded : Icons.favorite_border_rounded;
 
     return Material(

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/auth/anonymous_user.dart';
@@ -63,6 +65,7 @@ class _TimelineLyricFeedCardState extends ConsumerState<TimelineLyricFeedCard> {
     final post = widget.post;
     final scene = swipeCardSceneFor(
       post.genres.whereType<String>().where((g) => g.isNotEmpty),
+      seed: post.id,
     );
     final hasExplanation = post.explanation.trim().isNotEmpty;
 
@@ -115,53 +118,71 @@ class _TimelineLyricFeedCardState extends ConsumerState<TimelineLyricFeedCard> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 32),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                      child: GestureDetector(
-                        onTap: _toggleExpanded,
-                        behavior: HitTestBehavior.opaque,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Align(
-                              alignment: Alignment.topLeft,
-                              child: _LyricQuote(post: post),
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.30),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.12),
+                              ),
                             ),
-                            if (_expanded)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxHeight: 200),
-                                  child: SingleChildScrollView(
-                                    physics: const BouncingScrollPhysics(),
-                                    child: _ExpandedBody(
-                                      post: post,
-                                      hasExplanation: hasExplanation,
-                                      onOpenUser: () => openUserProfile(
-                                        context,
-                                        posterId: post.posterId,
-                                        userName: post.userName,
-                                      ),
-                                      onOpenDetail: _openDetail,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                              child: GestureDetector(
+                                onTap: _toggleExpanded,
+                                behavior: HitTestBehavior.opaque,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Align(
+                                      alignment: Alignment.topLeft,
+                                      child: _LyricQuote(post: post),
                                     ),
-                                  ),
+                                    if (_expanded)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 10),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxHeight: 200,
+                                          ),
+                                          child: SingleChildScrollView(
+                                            physics: const BouncingScrollPhysics(),
+                                            child: _ExpandedBody(
+                                              post: post,
+                                              hasExplanation: hasExplanation,
+                                              onOpenUser: () => openUserProfile(
+                                                context,
+                                                posterId: post.posterId,
+                                                userName: post.userName,
+                                              ),
+                                              onOpenDetail: _openDetail,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (!_expanded && hasExplanation)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 6),
+                                        child: Text(
+                                          'タップでひとことを表示',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.white.withValues(alpha: 0.7),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                            if (!_expanded && hasExplanation)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(
-                                  'タップでひとことを表示',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.white.withValues(alpha: 0.55),
-                                  ),
-                                ),
-                              ),
-                          ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -211,7 +232,7 @@ class _LyricQuote extends StatelessWidget {
     fontWeight: FontWeight.w500,
     color: Colors.white,
     shadows: [
-      Shadow(blurRadius: 8, color: Color(0x99000000)),
+      Shadow(blurRadius: 6, color: Color(0xCC000000), offset: Offset(0, 1)),
     ],
   );
 

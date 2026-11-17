@@ -100,6 +100,10 @@ class MyApp extends ConsumerWidget {
       theme: kashideLightTheme(),
       darkTheme: kashideDarkTheme(),
       themeMode: themeSettings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: kashideSystemUiOverlayStyle(context),
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {

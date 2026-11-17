@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:str_gram_beta/auth/anonymous_user.dart';
 import 'package:str_gram_beta/providers.dart';
 import 'package:str_gram_beta/common/swipe_card_scene.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
@@ -265,9 +264,7 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
           liked: liked,
           celebrate: _celebrate,
           onOpen: () => widget.onOpen(post),
-          onOpenUser: () => widget.onOpenUser(post),
           onFilterArtist: widget.onFilterArtist,
-          onFilterGenre: widget.onFilterGenre,
           onPlay: () => widget.onPlay(post),
           onComment: () => widget.onComment(post),
           onLike: () => _onLikeTap(post),
@@ -427,17 +424,17 @@ class _SideActionRail extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _SideActionButton(
-          icon: Icons.chat_bubble_outline_rounded,
-          label: commentCount > 0 ? _countLabel(commentCount) : null,
-          onTap: onComment,
-        ),
-        const SizedBox(height: 20),
         _SideLikeButton(
           liked: liked,
           label: likeCount > 0 ? _countLabel(likeCount) : null,
           celebrate: celebrate,
           onTap: onLike,
+        ),
+        const SizedBox(height: 20),
+        _SideActionButton(
+          icon: Icons.chat_bubble_outline_rounded,
+          label: commentCount > 0 ? _countLabel(commentCount) : null,
+          onTap: onComment,
         ),
         const SizedBox(height: 20),
         _SideActionButton(
@@ -627,15 +624,49 @@ class _DeckPlayButton extends ConsumerWidget {
   }
 }
 
+class _QuotePanel extends StatelessWidget {
+  const _QuotePanel({required this.post});
+
+  final Post post;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(34),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFF242331).withValues(alpha: 0.46),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(42, 82, 42, 58),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => CardLyricsPane(
+                    post: post,
+                    maxWidth: constraints.maxWidth,
+                    maxHeight: constraints.maxHeight,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _LyricCard extends ConsumerWidget {
   const _LyricCard({
     required this.post,
     required this.liked,
     required this.celebrate,
     required this.onOpen,
-    required this.onOpenUser,
     required this.onFilterArtist,
-    required this.onFilterGenre,
     required this.onPlay,
     required this.onComment,
     required this.onLike,
@@ -647,9 +678,7 @@ class _LyricCard extends ConsumerWidget {
   final bool liked;
   final AnimationController celebrate;
   final VoidCallback onOpen;
-  final VoidCallback onOpenUser;
   final void Function(String artist) onFilterArtist;
-  final void Function(String genre) onFilterGenre;
   final VoidCallback onPlay;
   final VoidCallback onComment;
   final VoidCallback onLike;
@@ -663,7 +692,7 @@ class _LyricCard extends ConsumerWidget {
         .where((genre) => genre.isNotEmpty)
         .take(3)
         .toList();
-    final scene = swipeCardSceneFor(genres);
+    final scene = swipeCardSceneFor(genres, seed: post.id);
     return DecoratedBox(
       decoration: const BoxDecoration(color: Colors.black),
       child: Stack(
@@ -693,22 +722,11 @@ class _LyricCard extends ConsumerWidget {
             ),
           ),
           Positioned(
-            left: _kCardHorizontal,
-            right: _kCardRailWidth + 8,
+            left: 10,
+            right: 10,
             top: 48,
-            bottom: 168,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: CardLyricsPane(
-                    post: post,
-                    maxWidth: constraints.maxWidth,
-                    maxHeight: constraints.maxHeight,
-                  ),
-                );
-              },
-            ),
+            bottom: 176,
+            child: _QuotePanel(post: post),
           ),
           Positioned(
             left: 0,
@@ -817,69 +835,9 @@ class _LyricCard extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          if (genres.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: [
-                                for (final genre in genres)
-                                  GestureDetector(
-                                    onTap: () => onFilterGenre(genre),
-                                    child: Text(
-                                      genre,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.white.withValues(alpha: 0.85),
-                                        shadows: _ink,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          GestureDetector(
-                            onTap: onOpenUser,
-                            child: Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 12,
-                                  backgroundColor: const Color(0xFFFFE4EC),
-                                  backgroundImage:
-                                      post.userImageUrl.isEmpty ||
-                                              post.userImageUrl == 'null'
-                                          ? null
-                                          : NetworkImage(post.userImageUrl),
-                                  child: post.userImageUrl.isEmpty ||
-                                          post.userImageUrl == 'null'
-                                      ? const Icon(
-                                          Icons.person,
-                                          size: 14,
-                                          color: mainColor,
-                                        )
-                                      : null,
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    publicDisplayName(post.userName),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white.withValues(alpha: 0.9),
-                                      shadows: _ink,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         ],
                       ),
                     ),
-                    _DeckPreviewProgress(postId: post.id),
                   ],
                 ),
               ),

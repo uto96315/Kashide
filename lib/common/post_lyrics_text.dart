@@ -113,7 +113,7 @@ class PostLyricsText extends StatelessWidget {
         for (var i = 0; i < blocks.length; i++) ...[
           if (i > 0) ...[
             const SizedBox(height: 10),
-            Divider(height: 1, color: Color(0x33000000)),
+            Divider(height: 1, color: Theme.of(context).dividerColor),
             const SizedBox(height: 10),
           ],
           _textForBlock(blocks[i], base),

@@ -23,5 +23,19 @@ void main() {
       expect(swipeCardSceneFor(['その他']), 'images/card_other.jpg');
       expect(swipeCardSceneFor([]), 'images/card_other.jpg');
     });
+
+    test('投稿IDごとに安定して候補を選ぶ', () {
+      final first = swipeCardSceneFor(['失恋ソング'], seed: 'post-a');
+      expect(swipeCardSceneFor(['失恋ソング'], seed: 'post-a'), first);
+      expect(
+        [
+          'images/card_sad.jpg',
+          'images/card_rainy_window.png',
+          'images/card_sakura_rain.png',
+          'images/card_river2.png',
+        ],
+        contains(first),
+      );
+    });
   });
 }

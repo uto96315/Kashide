@@ -23,6 +23,11 @@ class _PrimaryButtonState extends State<PrimaryButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !widget.loading;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disabledFill =
+        isDark ? const Color(0xFF3A3A42) : const Color(0xFFE4E4E8);
+    final disabledText =
+        isDark ? const Color(0xFFAEAEB2) : const Color(0xFF6C6C70);
     return AnimatedScale(
       scale: _down && enabled ? 0.97 : 1,
       duration: const Duration(milliseconds: 140),
@@ -41,7 +46,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
               : null,
         ),
         child: Material(
-          color: enabled ? mainColor : const Color(0xFFE4E4E8),
+          color: enabled ? mainColor : disabledFill,
           borderRadius: BorderRadius.circular(28),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -68,7 +73,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.2,
-                          color: enabled ? Colors.white : const Color(0xFF6C6C70),
+                          color: enabled ? Colors.white : disabledText,
                         ),
                       ),
               ),

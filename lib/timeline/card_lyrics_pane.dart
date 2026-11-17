@@ -1,14 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:str_gram_beta/common/lyric_line_break_tuning.dart';
 import 'package:str_gram_beta/domain/post_domain.dart';
 import 'package:str_gram_beta/post/post_lyrics.dart';
-import 'package:str_gram_beta/providers.dart';
 
-/// カード全面の歌詞（投稿箇所の強調＋全文があればスクロール）。
-class CardLyricsPane extends ConsumerStatefulWidget {
+/// カード全面の歌詞（投稿された箇所のみ）。
+class CardLyricsPane extends StatelessWidget {
   const CardLyricsPane({
     super.key,
     required this.post,
@@ -20,72 +16,11 @@ class CardLyricsPane extends ConsumerStatefulWidget {
   final double maxWidth;
   final double maxHeight;
 
-  @override
-  ConsumerState<CardLyricsPane> createState() => _CardLyricsPaneState();
-}
-
-class _CardLyricsPaneState extends ConsumerState<CardLyricsPane> {
-  late final ScrollController _scroll;
-  final GlobalKey _focusedBlockKey = GlobalKey();
-  var _focusedIndex = 0;
-  String? _fullLyrics;
-  var _fetchingFull = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scroll = ScrollController();
-    _focusedIndex = 0;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadFullLyrics());
-  }
-
-  @override
-  void didUpdateWidget(CardLyricsPane oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.post.id != widget.post.id) {
-      _fullLyrics = null;
-      _focusedIndex = 0;
-      _loadFullLyrics();
-    }
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadFullLyrics() async {
-    if (_fetchingFull) return;
-    final artist = widget.post.artist.trim();
-    final title = widget.post.singName.trim();
-    if (artist.isEmpty || title.isEmpty) return;
-    _fetchingFull = true;
-    try {
-      final service = ref.read(songSearchServiceProvider);
-      final lyrics = await service.fetchLyrics(artist, title);
-      if (!mounted) return;
-      final trimmed = lyrics?.trim();
-      final postedLen = widget.post.text.trim().length;
-      if (trimmed != null &&
-          trimmed.length > postedLen + 16 &&
-          trimmed != _fullLyrics) {
-        setState(() {
-          _fullLyrics = trimmed;
-          _focusedIndex = _indexForPostedFocus(_allBlocks());
-        });
-        _scheduleScrollToFocused();
-      }
-    } finally {
-      _fetchingFull = false;
-    }
-  }
-
   List<String> _postedSnippets() {
-    final fromSeg = lyricBlocksForDisplay(widget.post);
+    final fromSeg = lyricBlocksForDisplay(post);
     if (fromSeg.length > 1) return fromSeg;
     final raw =
-        fromSeg.isEmpty ? widget.post.text.trim() : fromSeg.first.trim();
+        fromSeg.isEmpty ? post.text.trim() : fromSeg.first.trim();
     if (raw.isEmpty) return const [];
     if (raw.contains('\n\n')) {
       return raw
@@ -97,140 +32,35 @@ class _CardLyricsPaneState extends ConsumerState<CardLyricsPane> {
     return [raw];
   }
 
-  static String _normalizeForMatch(String s) {
-    return s.replaceAll(RegExp(r'\s+'), '');
-  }
-
-  bool _snippetMatchesBlock(String block, String snippet) {
-    if (snippet.isEmpty) return false;
-    final a = _normalizeForMatch(block);
-    final b = _normalizeForMatch(snippet);
-    if (a.isEmpty || b.isEmpty) return false;
-    return a.contains(b) || b.contains(a);
-  }
-
-  bool _isPostedBlock(String block) {
-    for (final snippet in _postedSnippets()) {
-      if (_snippetMatchesBlock(block, snippet)) return true;
-    }
-    return false;
-  }
-
-  List<String> _splitFullLyrics(String full) {
-    if (full.contains('\n\n')) {
-      return full
-          .split(RegExp(r'\n\n+'))
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
-    }
-    final lines =
-        full.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-    if (lines.length <= 10) return [full.trim()];
-    const chunk = 6;
-    final blocks = <String>[];
-    for (var i = 0; i < lines.length; i += chunk) {
-      blocks.add(lines.sublist(i, math.min(i + chunk, lines.length)).join('\n'));
-    }
-    return blocks;
-  }
-
-  List<String> _postOnlyBlocks() {
-    final snippets = _postedSnippets();
-    if (snippets.isNotEmpty) return snippets;
-    return const [];
-  }
-
-  List<String> _allBlocks() {
-    if (_fullLyrics != null) {
-      final fromFull = _splitFullLyrics(_fullLyrics!);
-      if (fromFull.length > 1) return fromFull;
-    }
-    return _postOnlyBlocks();
-  }
-
-  int _indexForPostedFocus(List<String> blocks) {
-    for (var i = 0; i < blocks.length; i++) {
-      if (_isPostedBlock(blocks[i])) return i;
-    }
-    return 0;
-  }
-
-  void _scheduleScrollToFocused() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _scrollToFocusedBlock();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _scrollToFocusedBlock();
-      });
-    });
-  }
-
-  void _scrollToFocusedBlock() {
-    final blocks = _allBlocks();
-    if (blocks.length <= 1) return;
-    final ctx = _focusedBlockKey.currentContext;
-    if (ctx == null) return;
-    Scrollable.ensureVisible(
-      ctx,
-      alignment: 0.35,
-      duration: Duration.zero,
-    );
-  }
-
   String _displayText(String block) {
     return LyricLineBreakTuning.mergeShortContinuationLines(block);
   }
 
   @override
   Widget build(BuildContext context) {
-    final blocks = _allBlocks();
+    final blocks = _postedSnippets();
     if (blocks.isEmpty) {
       return const SizedBox.shrink();
     }
-    final focus = _focusedIndex.clamp(0, blocks.length - 1);
-    final hasFullContext = _fullLyrics != null && blocks.length > 1;
-    final canSwitch = blocks.length > 1;
-
     return SizedBox(
-      height: widget.maxHeight,
+      height: maxHeight,
       child: ListView(
-        controller: _scroll,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
+        // カード全体の上下スワイプは投稿切替に使う。ここで縦ドラッグを
+        // 取得すると親の SwipeDeck が次の投稿へ進めなくなるため、歌詞は
+        // 表示専用にする。
+        physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(2, 4, 4, 20),
         children: [
           for (var i = 0; i < blocks.length; i++) ...[
             if (i > 0) const SizedBox(height: 18),
-            KeyedSubtree(
-              key: i == focus ? _focusedBlockKey : null,
-              child: _LyricBlockTile(
-                text: _displayText(blocks[i]),
-                maxWidth: widget.maxWidth,
-                focused: i == focus,
-                isPosted: _isPostedBlock(blocks[i]),
-                dimmed: i != focus,
-                onTap: canSwitch ? () => setState(() => _focusedIndex = i) : null,
-              ),
+            _LyricBlockTile(
+              text: _displayText(blocks[i]),
+              maxWidth: maxWidth,
+              focused: true,
+              isPosted: true,
+              dimmed: false,
             ),
           ],
-          if (hasFullContext)
-            Padding(
-              padding: const EdgeInsets.only(top: 14, left: 2),
-              child: Text(
-                'スクロールで曲の続き · タップで投稿箇所にフォーカス',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.white.withValues(alpha: 0.5),
-                  height: 1.35,
-                  shadows: const [
-                    Shadow(color: Color(0x99000000), blurRadius: 6),
-                  ],
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -255,15 +85,17 @@ class _LyricBlockTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   static const _ink = [
-    Shadow(blurRadius: 10, color: Color(0xAA000000)),
-    Shadow(offset: Offset(0, 1), color: Color(0x99000000)),
+    Shadow(offset: Offset(-0.6, 0), color: Color(0xCC000000)),
+    Shadow(offset: Offset(0.6, 0), color: Color(0xCC000000)),
+    Shadow(offset: Offset(0, 0.8), color: Color(0xCC000000)),
+    Shadow(blurRadius: 7, color: Color(0x99000000)),
   ];
 
   double _alpha() {
     if (focused) return 1;
-    if (isPosted) return 0.82;
-    if (dimmed) return 0.48;
-    return 0.88;
+    if (isPosted) return 0.96;
+    if (dimmed) return 0.9;
+    return 0.94;
   }
 
   @override
@@ -271,12 +103,13 @@ class _LyricBlockTile extends StatelessWidget {
     final body = LyricLineBreakTuning.prepareCardDisplay(
       rawText: text,
       style: TextStyle(
-        fontSize: focused ? 20 : 18,
+        fontFamily: 'serif',
+        fontSize: focused ? 25 : 21,
         height: 1.72,
-        fontWeight: focused ? FontWeight.w600 : FontWeight.w400,
+        fontWeight: focused ? FontWeight.w400 : FontWeight.w300,
         color: Colors.white.withValues(alpha: _alpha()),
         shadows: _ink,
-        letterSpacing: 0.15,
+        letterSpacing: 0.8,
       ),
       maxWidth: maxWidth,
       textAlign: TextAlign.left,

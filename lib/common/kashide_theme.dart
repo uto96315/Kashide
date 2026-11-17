@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
 
 ThemeData kashideLightTheme() {
@@ -16,6 +17,7 @@ ThemeData kashideLightTheme() {
       elevation: 0,
       centerTitle: true,
       surfaceTintColor: Colors.transparent,
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
     ),
     drawerTheme: const DrawerThemeData(
       backgroundColor: Color(0xFFF2F2F7),
@@ -105,6 +107,7 @@ ThemeData kashideDarkTheme() {
       elevation: 0,
       centerTitle: true,
       surfaceTintColor: Colors.transparent,
+      systemOverlayStyle: SystemUiOverlayStyle.light,
     ),
     drawerTheme: const DrawerThemeData(
       backgroundColor: elevated,
@@ -173,6 +176,17 @@ ThemeData kashideDarkTheme() {
       selectedColor: mainColor.withValues(alpha: 0.28),
     ),
     dividerTheme: const DividerThemeData(color: border, thickness: 0.5),
+  );
+}
+
+/// アプリ全体のステータスバー・ナビゲーションバー用の配色。
+/// ThemeData のOSバー用引数がないFlutter版でも利用できるよう、
+/// MaterialApp の AnnotatedRegion から適用する。
+SystemUiOverlayStyle kashideSystemUiOverlayStyle(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  return (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+    systemNavigationBarColor: isDark ? const Color(0xFF1C1C1F) : Colors.white,
+    systemNavigationBarDividerColor: isDark ? const Color(0xFF1C1C1F) : Colors.white,
   );
 }
 
