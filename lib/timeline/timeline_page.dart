@@ -40,6 +40,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
   var _deck = false;
   var _tutorialCheckScheduled = false;
   var _replayTutorialQueued = false;
+  var _feedLoadedLogged = false;
 
   bool get _showDeck => _viewTutorialCue.deckOverride ?? _deck;
   final _autoplayTutorialKey = GlobalKey();
@@ -54,6 +55,9 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
   void initState() {
     super.initState();
     _viewTutorialCue.addListener(_onViewTutorialCueChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(appAnalyticsProvider).logFeedOpened(view: 'list');
+    });
   }
 
   void _onViewTutorialCueChanged() {
@@ -136,6 +140,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
       return;
     }
     await player.playForPost(post);
+    await ref.read(appAnalyticsProvider).logPreviewPlayed(source: 'timeline');
   }
 
   @override
@@ -143,6 +148,19 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
     final model = ref.watch(timelineProvider);
     final previewPlayer = ref.watch(cardPreviewPlayerProvider);
     final posts = model.visiblePosts;
+
+    if (model.postsReady && !_feedLoadedLogged) {
+      _feedLoadedLogged = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref
+            .read(appAnalyticsProvider)
+            .logFeedLoaded(
+              view: _showDeck ? 'deck' : 'list',
+              postCount: posts.length,
+            );
+      });
+    }
 
     final notificationUnread = ref.watch(
       notificationInboxProvider.select((m) => m.unreadCount),
@@ -198,91 +216,96 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ScreenTop(
-                        showBack: false,
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (_showDeck)
-                              _CardPreviewToggle(
-                                key: _autoplayTutorialKey,
-                                enabled: ref
-                                    .watch(cardAutoplaySettingsProvider)
-                                    .enabled,
-                                onToggle: () async {
-                                  final settings = ref.read(
-                                    cardAutoplaySettingsProvider,
-                                  );
-                                  final next = !settings.enabled;
-                                  await settings.setEnabled(next);
-                                  if (!next)
-                                    await ref
-                                        .read(cardPreviewPlayerProvider)
-                                        .stop();
-                                },
-                              ),
-                            _SortButton(
-                              key: _sortTutorialKey,
-                              sortOrder: model.sortOrder,
-                              onSelected: (order) => model.setSortOrder(order),
-                            ),
-                            _FilterButton(
-                              key: _filterTutorialKey,
-                              active: model.filter.isActive,
-                              onPressed: () async {
-                                final next = await showTimelineFilterSheet(
-                                  context,
-                                  initial: model.filter,
-                                  availableGenres: model.availableFilterGenres,
+                      showBack: false,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_showDeck)
+                            _CardPreviewToggle(
+                              key: _autoplayTutorialKey,
+                              enabled: ref
+                                  .watch(cardAutoplaySettingsProvider)
+                                  .enabled,
+                              onToggle: () async {
+                                final settings = ref.read(
+                                  cardAutoplaySettingsProvider,
                                 );
-                                if (next != null) await model.setFilter(next);
+                                final next = !settings.enabled;
+                                await settings.setEnabled(next);
+                                if (!next)
+                                  await ref
+                                      .read(cardPreviewPlayerProvider)
+                                      .stop();
                               },
                             ),
-                            _ViewToggle(
-                              key: _viewTutorialKey,
-                              deck: _showDeck,
-                              onChanged: (deck) {
-                                if (!deck)
-                                  ref.read(cardPreviewPlayerProvider).stop();
-                                setState(() {
-                                  _deck = deck;
-                                  _viewTutorialCue.reset();
-                                });
-                              },
+                          _SortButton(
+                            key: _sortTutorialKey,
+                            sortOrder: model.sortOrder,
+                            onSelected: (order) => model.setSortOrder(order),
+                          ),
+                          _FilterButton(
+                            key: _filterTutorialKey,
+                            active: model.filter.isActive,
+                            onPressed: () async {
+                              final next = await showTimelineFilterSheet(
+                                context,
+                                initial: model.filter,
+                                availableGenres: model.availableFilterGenres,
+                              );
+                              if (next != null) await model.setFilter(next);
+                            },
+                          ),
+                          _ViewToggle(
+                            key: _viewTutorialKey,
+                            deck: _showDeck,
+                            onChanged: (deck) {
+                              if (!deck)
+                                ref.read(cardPreviewPlayerProvider).stop();
+                              unawaited(
+                                ref
+                                    .read(appAnalyticsProvider)
+                                    .logFeedOpened(
+                                      view: deck ? 'deck' : 'list',
+                                    ),
+                              );
+                              setState(() {
+                                _deck = deck;
+                                _viewTutorialCue.reset();
+                              });
+                            },
+                          ),
+                          IconButton(
+                            onPressed: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const NotificationPage(),
+                                ),
+                              );
+                              if (!mounted) return;
+                              await ref.read(notificationInboxProvider).load();
+                            },
+                            icon: _NotificationBellIcon(
+                              unread: notificationUnread,
                             ),
-                            IconButton(
-                              onPressed: () async {
-                                await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        const NotificationPage(),
-                                  ),
-                                );
-                                if (!mounted) return;
-                                await ref
-                                    .read(notificationInboxProvider)
-                                    .load();
-                              },
-                              icon: _NotificationBellIcon(
-                                unread: notificationUnread,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
+                    ),
                     if (!_showDeck)
                       _TimelineGenreTabs(
-                          genres: model.availableFilterGenres.toList(
-                            growable: false,
-                          ),
-                          selectedGenre: model.filter.genres.length == 1
-                              ? model.filter.genres.first
-                              : null,
-                          allSelected: model.filter.genres.isEmpty,
-                          onSelected: (genre) =>
-                              unawaited(_selectTimelineGenre(model, genre)),
-                          onSwipe: (direction) =>
-                              _stepTimelineGenre(model, direction),
+                        genres: model.availableFilterGenres.toList(
+                          growable: false,
+                        ),
+                        selectedGenre: model.filter.genres.length == 1
+                            ? model.filter.genres.first
+                            : null,
+                        allSelected: model.filter.genres.isEmpty,
+                        onSelected: (genre) =>
+                            unawaited(_selectTimelineGenre(model, genre)),
+                        onSwipe: (direction) =>
+                            _stepTimelineGenre(model, direction),
                       ),
                     if (model.filter.isActive && model.filterApplying)
                       const Padding(
@@ -412,7 +435,10 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                     loadingMore: model.loadingMore,
                     hasMore: model.hasMorePosts,
                     onLike: (post) => model.likePost(post.id),
-                    onScrollPast: (id) => unawaited(model.recordSwipePast(id)),
+                    onScrollPast: (id) {
+                      unawaited(model.recordSwipePast(id));
+                      unawaited(ref.read(appAnalyticsProvider).logFeedSwiped());
+                    },
                     onOpen: (post) async {
                       await Navigator.push<void>(
                         context,
@@ -468,6 +494,9 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                     onStopPreview: () =>
                         ref.read(cardPreviewPlayerProvider).stop(),
                     onForegroundCard: (post) async {
+                      await ref
+                          .read(appAnalyticsProvider)
+                          .logLyricViewed(view: 'deck');
                       if (!ref.read(cardAutoplaySettingsProvider).enabled)
                         return;
                       await _playCardPreview(post);
@@ -726,8 +755,8 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
     BuildContext context,
     dynamic model,
     dynamic post,
-  ) {
-    return showPlaylistPickerSheet(
+  ) async {
+    final added = await showPlaylistPickerSheet(
       context,
       playlists: model.playList,
       onSelect: (playlistId) async {
@@ -747,6 +776,10 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
         model.addPlaylistController.text = '';
       },
     );
+    if (added) {
+      await ref.read(appAnalyticsProvider).logPlaylistSaved();
+    }
+    return added;
   }
 }
 
