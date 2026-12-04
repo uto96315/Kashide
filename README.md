@@ -22,3 +22,6 @@
 ### android
 - versionを上げる（pubspec.yaml）
 - ```flutter build appbundle```を実行
+- 匿名アカウント切替を含むリリースでは、アプリ配布前に次のFunctionsをデプロイする
+  - ```firebase deploy --only functions:registerAnonymousSwitchSecret,functions:createAnonymousSwitchToken```
+  - 切替用秘密鍵のない既存匿名アカウントは、そのアカウントでログイン中にアプリから切替設定を登録する必要があります。

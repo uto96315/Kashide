@@ -26,8 +26,8 @@ class PostLyricsText extends StatelessWidget {
     this.overflow,
     this.tuneLineBreaks = false,
     this.layoutMaxWidth,
-  })  : text = post.text,
-        segments = post.textSegments;
+  }) : text = post.text,
+       segments = post.textSegments;
 
   final String text;
   final List<String> segments;
@@ -111,11 +111,7 @@ class PostLyricsText extends StatelessWidget {
       crossAxisAlignment: crossAlign,
       children: [
         for (var i = 0; i < blocks.length; i++) ...[
-          if (i > 0) ...[
-            const SizedBox(height: 10),
-            Divider(height: 1, color: Theme.of(context).dividerColor),
-            const SizedBox(height: 10),
-          ],
+          if (i > 0) ...[const SizedBox(height: 18)],
           _textForBlock(blocks[i], base),
         ],
       ],

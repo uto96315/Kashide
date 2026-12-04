@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
 import 'package:str_gram_beta/common/kashide_theme.dart';
@@ -32,7 +34,8 @@ class HomeTabBar extends StatelessWidget {
   static const _barHeight = 56.0;
 
   /// タブ index (0..3) → 画面上のスロット (0,1,3,4)。2 は投稿用。
-  static int _slotForTab(int tabIndex) => tabIndex < 2 ? tabIndex : tabIndex + 1;
+  static int _slotForTab(int tabIndex) =>
+      tabIndex < 2 ? tabIndex : tabIndex + 1;
 
   static int? _tabForSlot(int slot) {
     if (slot == _postSlot) return null;
@@ -43,66 +46,83 @@ class HomeTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final barBg = kashideTabBarBackground(context);
     final border = Theme.of(context).dividerColor;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: barBg,
-        border: Border(top: BorderSide(color: border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: _barHeight,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final tabW = constraints.maxWidth / _slotCount;
-              final slot = _slotForTab(index);
-              final left = tabW * slot + (tabW - _circleSize) / 2;
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    left: left,
-                    top: (_barHeight - _circleSize) / 2,
-                    width: _circleSize,
-                    height: _circleSize,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: mainColor,
-                        boxShadow: [
-                          BoxShadow(
-                            color: mainColor.withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                    ),
+    // The compose button rises above the bar. Clip only the blur layer, never
+    // the complete navigation widget, otherwise the button gets cut off.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: barBg,
+                  border: Border(
+                    top: BorderSide(color: border.withValues(alpha: 0.65)),
                   ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (var slot = 0; slot < _slotCount; slot++)
-                        Expanded(
-                          child: slot == _postSlot
-                              ? _CenterPostButton(onTap: onPost)
-                              : _TabHit(
-                                  icon: _icons[_tabForSlot(slot)!],
-                                  selected: index == _tabForSlot(slot),
-                                  showUnreadDot: _tabForSlot(slot) == 0 && notificationUnreadCount > 0,
-                                  onTap: () => onChanged(_tabForSlot(slot)!),
-                                ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+        SafeArea(
+          top: false,
+          child: SizedBox(
+            height: _barHeight,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tabW = constraints.maxWidth / _slotCount;
+                final slot = _slotForTab(index);
+                final left = tabW * slot + (tabW - _circleSize) / 2;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      left: left,
+                      top: (_barHeight - _circleSize) / 2,
+                      width: _circleSize,
+                      height: _circleSize,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.16),
+                              blurRadius: 6,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (var slot = 0; slot < _slotCount; slot++)
+                          Expanded(
+                            child: slot == _postSlot
+                                ? _CenterPostButton(onTap: onPost)
+                                : _TabHit(
+                                    icon: _icons[_tabForSlot(slot)!],
+                                    selected: index == _tabForSlot(slot),
+                                    showUnreadDot:
+                                        _tabForSlot(slot) == 0 &&
+                                        notificationUnreadCount > 0,
+                                    onTap: () => onChanged(_tabForSlot(slot)!),
+                                  ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -114,8 +134,9 @@ class _CenterPostButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final postFill = kashideAvatarAccentFill(context);
-    const postRing = Color(0xFFFF749E);
+    final postFill = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF2C2C34)
+        : kashideAvatarAccentFill(context);
     return SizedBox(
       height: HomeTabBar._barHeight,
       child: Align(
@@ -125,7 +146,7 @@ class _CenterPostButton extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             elevation: 6,
-            shadowColor: mainColor.withValues(alpha: 0.28),
+            shadowColor: Colors.black.withValues(alpha: 0.22),
             shape: const CircleBorder(),
             child: InkWell(
               onTap: onTap,
@@ -134,7 +155,10 @@ class _CenterPostButton extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: postFill,
-                  border: Border.all(color: postRing, width: 2),
+                  border: Border.all(
+                    color: mainColor.withValues(alpha: 0.72),
+                    width: 1.5,
+                  ),
                 ),
                 child: const SizedBox(
                   width: HomeTabBar._postSize,
@@ -180,7 +204,7 @@ class _TabHit extends StatelessWidget {
                   icon,
                   size: 24,
                   color: selected
-                      ? Colors.white
+                      ? mainColor
                       : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 if (showUnreadDot)

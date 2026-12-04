@@ -74,7 +74,10 @@ ThemeData kashideLightTheme() {
       color: Colors.white,
       surfaceTintColor: Colors.transparent,
     ),
-    dividerTheme: const DividerThemeData(color: Color(0xFFE5E5EA), thickness: 0.5),
+    dividerTheme: const DividerThemeData(
+      color: Color(0xFFE5E5EA),
+      thickness: 0.5,
+    ),
   );
 }
 
@@ -166,9 +169,7 @@ ThemeData kashideDarkTheme() {
       color: elevated,
       surfaceTintColor: Colors.transparent,
     ),
-    listTileTheme: const ListTileThemeData(
-      iconColor: Color(0xFFAEAEB2),
-    ),
+    listTileTheme: const ListTileThemeData(iconColor: Color(0xFFAEAEB2)),
     chipTheme: ChipThemeData(
       backgroundColor: const Color(0xFF323238),
       labelStyle: const TextStyle(color: Color(0xFFEAEAEF)),
@@ -184,10 +185,15 @@ ThemeData kashideDarkTheme() {
 /// MaterialApp の AnnotatedRegion から適用する。
 SystemUiOverlayStyle kashideSystemUiOverlayStyle(BuildContext context) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
-  return (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
-    systemNavigationBarColor: isDark ? const Color(0xFF1C1C1F) : Colors.white,
-    systemNavigationBarDividerColor: isDark ? const Color(0xFF1C1C1F) : Colors.white,
-  );
+  return (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+      .copyWith(
+        systemNavigationBarColor: isDark
+            ? const Color(0xFF1C1C1F)
+            : Colors.white,
+        systemNavigationBarDividerColor: isDark
+            ? const Color(0xFF1C1C1F)
+            : Colors.white,
+      );
 }
 
 /// 一覧・マイページなどのグループ背景。
@@ -284,11 +290,14 @@ Color kashideSearchFieldFill(BuildContext context) {
 
 Color kashideTabBarBackground(BuildContext context) {
   return Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFF222228)
-      : Colors.white;
+      ? const Color(0xD91C1C22)
+      : const Color(0xF2FFFFFF);
 }
 
-Color kashideNotificationTileFill(BuildContext context, {required bool unread}) {
+Color kashideNotificationTileFill(
+  BuildContext context, {
+  required bool unread,
+}) {
   if (!unread) {
     return Theme.of(context).brightness == Brightness.dark
         ? const Color(0xFF2A2A32)

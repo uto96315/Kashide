@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:str_gram_beta/auth/anonymous_user.dart';
 import 'package:str_gram_beta/providers.dart';
 import 'package:str_gram_beta/common/swipe_card_scene.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
@@ -44,6 +45,7 @@ class SwipeDeck extends StatefulWidget {
   final List<Post> posts;
   final Set<String> likedIds;
   final Future<void> Function(Post post) onLike;
+
   /// 下方向へスクロールして通過した投稿（フィードからは消さない）。
   final void Function(String id)? onScrollPast;
   final void Function(Post post) onOpen;
@@ -166,7 +168,9 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
         widget.onScrollPast!(posts[i].id);
       }
     }
-    if (index == posts.length && prev < posts.length && widget.onScrollPast != null) {
+    if (index == posts.length &&
+        prev < posts.length &&
+        widget.onScrollPast != null) {
       widget.onScrollPast!(posts[prev].id);
     }
 
@@ -264,6 +268,7 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
           liked: liked,
           celebrate: _celebrate,
           onOpen: () => widget.onOpen(post),
+          onOpenUser: () => widget.onOpenUser(post),
           onFilterArtist: widget.onFilterArtist,
           onPlay: () => widget.onPlay(post),
           onComment: () => widget.onComment(post),
@@ -335,9 +340,7 @@ class _DeckEndCard extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                hasMore || loadingMore
-                    ? '読み込み中…'
-                    : 'ここまで表示しました',
+                hasMore || loadingMore ? '読み込み中…' : 'ここまで表示しました',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,
@@ -437,15 +440,9 @@ class _SideActionRail extends StatelessWidget {
           onTap: onComment,
         ),
         const SizedBox(height: 20),
-        _SideActionButton(
-          icon: Icons.ios_share_rounded,
-          onTap: onShare,
-        ),
+        _SideActionButton(icon: Icons.ios_share_rounded, onTap: onShare),
         const SizedBox(height: 16),
-        _SideActionButton(
-          icon: Icons.playlist_add_rounded,
-          onTap: onPlaylist,
-        ),
+        _SideActionButton(icon: Icons.playlist_add_rounded, onTap: onPlaylist),
       ],
     );
   }
@@ -470,7 +467,13 @@ class _SideActionButton extends StatelessWidget {
         GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
-          child: Icon(icon, color: Colors.white, size: 30, shadows: _ink),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Icon(icon, color: Colors.white, size: 27, shadows: _ink),
+            ),
+          ),
         ),
         if (label != null) ...[
           const SizedBox(height: 4),
@@ -519,13 +522,19 @@ class _SideLikeButton extends StatelessWidget {
               child: GestureDetector(
                 onTap: onTap,
                 behavior: HitTestBehavior.opaque,
-                child: Icon(
-                  heartFilled
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  color: heartFilled ? mainColor : Colors.white,
-                  size: 30,
-                  shadows: _ink,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: Icon(
+                      heartFilled
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: heartFilled ? mainColor : Colors.white,
+                      size: 27,
+                      shadows: _ink,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -545,25 +554,6 @@ class _SideLikeButton extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _DeckPreviewProgress extends ConsumerWidget {
-  const _DeckPreviewProgress({required this.postId});
-
-  final String postId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final player = ref.watch(cardPreviewPlayerProvider);
-    final active = player.playingPostId == postId;
-    final value = active ? player.progressForPost(postId) : 0.0;
-    return LinearProgressIndicator(
-      value: value,
-      minHeight: 3,
-      backgroundColor: Colors.white.withValues(alpha: 0.22),
-      color: mainColor,
     );
   }
 }
@@ -592,31 +582,31 @@ class _DeckPlayButton extends ConsumerWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 48,
-          height: 48,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            color: mainColor,
+            color: Colors.black.withValues(alpha: 0.34),
             shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.34)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 6,
               ),
             ],
           ),
           child: loading
               ? const Padding(
-                  padding: EdgeInsets.all(12),
+                  padding: EdgeInsets.all(11),
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: mainColor,
                   ),
                 )
               : Icon(
                   playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   color: Colors.white,
-                  size: 30,
+                  size: 25,
                 ),
         ),
       ),
@@ -631,29 +621,13 @@ class _QuotePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(34),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xFF242331).withValues(alpha: 0.46),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-          ),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(42, 82, 42, 58),
-                child: LayoutBuilder(
-                  builder: (context, constraints) => CardLyricsPane(
-                    post: post,
-                    maxWidth: constraints.maxWidth,
-                    maxHeight: constraints.maxHeight,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 10, 76, 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) => CardLyricsPane(
+          post: post,
+          maxWidth: constraints.maxWidth,
+          maxHeight: constraints.maxHeight,
         ),
       ),
     );
@@ -666,6 +640,7 @@ class _LyricCard extends ConsumerWidget {
     required this.liked,
     required this.celebrate,
     required this.onOpen,
+    required this.onOpenUser,
     required this.onFilterArtist,
     required this.onPlay,
     required this.onComment,
@@ -678,6 +653,7 @@ class _LyricCard extends ConsumerWidget {
   final bool liked;
   final AnimationController celebrate;
   final VoidCallback onOpen;
+  final VoidCallback onOpenUser;
   final void Function(String artist) onFilterArtist;
   final VoidCallback onPlay;
   final VoidCallback onComment;
@@ -699,11 +675,20 @@ class _LyricCard extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 1.2, sigmaY: 1.2),
+            // 歌詞カード表示では背景写真全体だけを薄くぼかす。
+            // UI・歌詞にはかけないため、操作性と可読性は維持する。
+            imageFilter: ImageFilter.blur(sigmaX: 3.4, sigmaY: 3.4),
             child: Image.asset(
               scene,
               fit: BoxFit.cover,
               alignment: Alignment.center,
+            ),
+          ),
+          // 背景全体をほんの少し落とし、写真の雰囲気は残したまま
+          // 明るい部分でも歌詞の輪郭を保つ。
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.10),
             ),
           ),
           DecoratedBox(
@@ -712,10 +697,10 @@ class _LyricCard extends ConsumerWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withValues(alpha: 0.38),
-                  Colors.black.withValues(alpha: 0.12),
-                  Colors.black.withValues(alpha: 0.22),
-                  Colors.black.withValues(alpha: 0.72),
+                  Colors.black.withValues(alpha: 0.42),
+                  Colors.black.withValues(alpha: 0.16),
+                  Colors.black.withValues(alpha: 0.26),
+                  Colors.black.withValues(alpha: 0.74),
                 ],
                 stops: const [0, 0.45, 0.7, 1],
               ),
@@ -763,23 +748,9 @@ class _LyricCard extends ConsumerWidget {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(6),
-                                  color: Colors.white.withValues(alpha: 0.14),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                  ),
-                                ),
-                                child: const SizedBox(
-                                  width: 44,
-                                  height: 44,
-                                  child: Icon(
-                                    Icons.music_note_rounded,
-                                    color: Colors.white70,
-                                    size: 22,
-                                  ),
-                                ),
+                              _DeckArtwork(
+                                artist: post.artist,
+                                title: post.singName,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -807,7 +778,9 @@ class _LyricCard extends ConsumerWidget {
                                         child: InkWell(
                                           onTap: () =>
                                               onFilterArtist(post.artist),
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
@@ -815,18 +788,36 @@ class _LyricCard extends ConsumerWidget {
                                                 child: Text(
                                                   post.artist,
                                                   maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                   style: _subStyle,
                                                 ),
                                               ),
                                               Icon(
                                                 Icons.chevron_right_rounded,
                                                 size: 16,
-                                                color: Colors.white
-                                                    .withValues(alpha: 0.72),
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.72,
+                                                ),
                                               ),
                                             ],
                                           ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    GestureDetector(
+                                      onTap: onOpenUser,
+                                      child: Text(
+                                        publicDisplayName(post.userName),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.white.withValues(
+                                            alpha: 0.66,
+                                          ),
+                                          shadows: _ink,
                                         ),
                                       ),
                                     ),
@@ -853,8 +844,7 @@ class _LyricCard extends ConsumerWidget {
                 artist: post.artist,
                 singName: post.singName,
                 builder: (context, listenUrl) {
-                  final hasPreview =
-                      listenUrl != null && listenUrl.isNotEmpty;
+                  final hasPreview = listenUrl != null && listenUrl.isNotEmpty;
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -906,3 +896,69 @@ const _subStyle = TextStyle(
   color: Colors.white,
   shadows: _ink,
 );
+
+class _DeckArtwork extends ConsumerStatefulWidget {
+  const _DeckArtwork({required this.artist, required this.title});
+
+  final String artist;
+  final String title;
+
+  @override
+  ConsumerState<_DeckArtwork> createState() => _DeckArtworkState();
+}
+
+class _DeckArtworkState extends ConsumerState<_DeckArtwork> {
+  String? _url;
+  var _requested = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_DeckArtwork oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.artist != widget.artist || oldWidget.title != widget.title) {
+      _url = null;
+      _requested = false;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    if (_requested) return;
+    _requested = true;
+    final url = await ref
+        .read(songSearchServiceProvider)
+        .lookupArtworkUrl(artist: widget.artist, title: widget.title);
+    if (mounted && url != null) setState(() => _url = url);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(7),
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: _url == null
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.music_note_rounded,
+                  color: Colors.white70,
+                  size: 21,
+                ),
+              )
+            : Image.network(_url!, fit: BoxFit.cover),
+      ),
+    );
+  }
+}

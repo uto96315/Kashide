@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:str_gram_beta/auth/saved_account.dart';
 import 'package:str_gram_beta/common/kashide_theme.dart';
 import 'package:str_gram_beta/common/network_image_utils.dart';
@@ -28,10 +29,7 @@ class TopPage extends ConsumerWidget {
                     kashideAuthScaffoldBackground(context),
                     kashideSoftPinkSurface(context),
                   ]
-                : [
-                    Colors.white,
-                    const Color(0xFFFFF3F6),
-                  ],
+                : [Colors.white, const Color(0xFFFFF3F6)],
           ),
         ),
         child: SafeArea(
@@ -42,12 +40,18 @@ class TopPage extends ConsumerWidget {
                 const Spacer(),
                 SizedBox(
                   width: MediaQuery.sizeOf(context).width * 0.52,
-                  child: Image.asset('images/splash_new.png', fit: BoxFit.contain),
+                  child: Image.asset(
+                    'images/splash_new.png',
+                    fit: BoxFit.contain,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Text(
                   '気に入った歌詞から、曲に出会う',
-                  style: TextStyle(fontSize: 15, color: kashideSecondaryText(context)),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: kashideSecondaryText(context),
+                  ),
                 ),
                 if (saved.ready && saved.accounts.isNotEmpty) ...[
                   const SizedBox(height: 28),
@@ -87,23 +91,40 @@ class TopPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _signInSaved(BuildContext context, WidgetRef ref, String uid) async {
-    final account = ref.read(savedAccountsProvider).accounts.where((a) => a.uid == uid).firstOrNull;
+  Future<void> _signInSaved(
+    BuildContext context,
+    WidgetRef ref,
+    String uid,
+  ) async {
+    final account = ref
+        .read(savedAccountsProvider)
+        .accounts
+        .where((a) => a.uid == uid)
+        .firstOrNull;
     if (account == null) return;
     try {
       await ref.read(accountSwitchServiceProvider).switchToAccount(account);
       await ref.read(savedAccountsProvider).reload();
-    } catch (e) {
+    } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ログインに失敗しました。通常のログインからやり直してください。')),
+        SnackBar(content: Text(e.message ?? 'ログインに失敗しました。通常のログインからやり直してください。')),
       );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('ログインに失敗しました: $e')));
     }
   }
 }
 
 class _SavedAccountChip extends StatelessWidget {
-  const _SavedAccountChip({required this.label, required this.iconUrl, required this.onTap});
+  const _SavedAccountChip({
+    required this.label,
+    required this.iconUrl,
+    required this.onTap,
+  });
 
   final String label;
   final String? iconUrl;

@@ -35,11 +35,18 @@ service cloud.firestore {
       match /{subcollection}/{docId} {
         allow read, write: if isUser(userId);
       }
+
+      // プレイリスト内の曲は、プレイリスト所有者だけが扱える。
+      // 上のワイルドカードは1階層までのため、songs は明示的に許可する。
+      match /playlists/{playlistId}/songs/{songId} {
+        allow read, write: if isUser(userId);
+      }
     }
 
     match /posts/{postId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.posterId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.posterId == request.auth.uid;
       allow update: if isSignedIn() && (
         resource.data.posterId == request.auth.uid
@@ -90,6 +97,14 @@ service cloud.firestore {
         && request.resource.data.artist is string
         && request.resource.data.singName is string;
       allow update, delete: if false;
+    }
+
+    match /anonymousSwitchCredentials/{userId} {
+      allow read, write: if false;
+
+      match /devices/{deviceId} {
+        allow read, write: if false;
+      }
     }
   }
 }

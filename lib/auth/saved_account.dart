@@ -6,6 +6,7 @@ class SavedAccount {
     required this.uid,
     required this.email,
     required this.password,
+    this.switchSecret,
     this.displayName,
     this.iconUrl,
   });
@@ -13,6 +14,7 @@ class SavedAccount {
   final String uid;
   final String email;
   final String password;
+  final String? switchSecret;
   final String? displayName;
   final String? iconUrl;
 
@@ -29,12 +31,14 @@ class SavedAccount {
   }
 
   /// ログイン時にパスワードを保存済みならワンタップ切替できる。
-  bool get canQuickSwitch => password.isNotEmpty || isAnonymousPlaceholder;
+  bool get canQuickSwitch =>
+      password.isNotEmpty || (isAnonymousPlaceholder && switchSecret?.isNotEmpty == true);
 
   SavedAccount copyWith({
     String? uid,
     String? email,
     String? password,
+    String? switchSecret,
     String? displayName,
     String? iconUrl,
   }) {
@@ -42,6 +46,7 @@ class SavedAccount {
       uid: uid ?? this.uid,
       email: email ?? this.email,
       password: password ?? this.password,
+      switchSecret: switchSecret ?? this.switchSecret,
       displayName: displayName ?? this.displayName,
       iconUrl: iconUrl ?? this.iconUrl,
     );
@@ -51,6 +56,7 @@ class SavedAccount {
         'uid': uid,
         'email': email,
         'password': password,
+        if (switchSecret != null) 'switchSecret': switchSecret,
         if (displayName != null) 'displayName': displayName,
         if (iconUrl != null) 'iconUrl': iconUrl,
       };
@@ -84,6 +90,7 @@ class SavedAccount {
       uid: uid,
       email: email,
       password: json['password'] as String? ?? '',
+      switchSecret: json['switchSecret'] as String?,
       displayName: json['displayName'] as String?,
       iconUrl: _normalizeIcon(json['iconUrl'] as String?),
     );

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -27,11 +30,16 @@ class AccountSwitchService {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || !user.isAnonymous) return _store.load();
 
+    final existing = (await _store.load()).where((account) => account.uid == user.uid).firstOrNull;
+    final switchSecret = existing?.switchSecret ?? _newSwitchSecret();
+    await _registerAnonymousSwitchSecret(switchSecret);
+
     final profile = await _fetchUserProfile(user.uid);
     final account = SavedAccount(
       uid: user.uid,
       email: SavedAccount.anonymousPlaceholderEmail(user.uid),
       password: '',
+      switchSecret: switchSecret,
       displayName: profile?['userName'] as String?,
       iconUrl: normalizeNetworkImageUrl(profile?['iconUrl'] as String?),
     );
@@ -118,7 +126,14 @@ class AccountSwitchService {
     try {
       await SchedulerBinding.instance.endOfFrame;
       if (account.isAnonymousPlaceholder) {
-        await _signInAnonymousByUid(account.uid);
+        final secret = account.switchSecret;
+        if (secret == null || secret.isEmpty) {
+          throw FirebaseAuthException(
+            code: 'failed-precondition',
+            message: 'この匿名アカウントは切り替え設定が未完了です。利用中の端末でアカウントを再登録してください。',
+          );
+        }
+        await _signInAnonymousByUid(account.uid, secret);
       } else {
         await _signInAs(account);
       }
@@ -134,13 +149,31 @@ class AccountSwitchService {
     }
   }
 
-  Future<void> _signInAnonymousByUid(String uid) async {
+  Future<void> _registerAnonymousSwitchSecret(String secret) async {
+    try {
+      final callable = FirebaseFunctions.instance.httpsCallable(
+        'registerAnonymousSwitchSecret',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
+      );
+      await callable.call<Map<String, dynamic>>({'secret': secret});
+    } on FirebaseFunctionsException catch (e) {
+      throw FirebaseAuthException(
+        code: e.code,
+        message: e.message ?? '匿名アカウントの切り替え設定に失敗しました。',
+      );
+    }
+  }
+
+  Future<void> _signInAnonymousByUid(String uid, String secret) async {
     try {
       final callable = FirebaseFunctions.instance.httpsCallable(
         'createAnonymousSwitchToken',
         options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
       );
-      final result = await callable.call<Map<String, dynamic>>({'uid': uid});
+      final result = await callable.call<Map<String, dynamic>>({
+        'uid': uid,
+        'secret': secret,
+      });
       final raw = result.data;
       final token = (raw['token'] as String?)?.trim();
       if (token == null || token.isEmpty) {
@@ -164,6 +197,11 @@ class AccountSwitchService {
         message: e.message ?? '匿名アカウントの切り替えに失敗しました（Functions を確認してください）',
       );
     }
+  }
+
+  String _newSwitchSecret() {
+    final bytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+    return base64Url.encode(bytes).replaceAll('=', '');
   }
 
   Future<void> _signInAs(SavedAccount account) async {

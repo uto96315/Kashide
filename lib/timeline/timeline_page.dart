@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,8 +36,8 @@ class TimelinePage extends ConsumerStatefulWidget {
 }
 
 class _TimelinePageState extends ConsumerState<TimelinePage> {
-  /// デフォルトはカード（スワイプ）表示。
-  var _deck = true;
+  /// デフォルトは歌詞カード一覧。スワイプ表示は表示切替から利用できる。
+  var _deck = false;
   var _tutorialCheckScheduled = false;
   var _replayTutorialQueued = false;
 
@@ -175,184 +176,231 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border(
-                bottom: BorderSide(color: Theme.of(context).dividerColor),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-          ScreenTop(
-            showBack: false,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_showDeck)
-                  _CardPreviewToggle(
-                    key: _autoplayTutorialKey,
-                    enabled: ref.watch(cardAutoplaySettingsProvider).enabled,
-                    onToggle: () async {
-                      final settings = ref.read(cardAutoplaySettingsProvider);
-                      final next = !settings.enabled;
-                      await settings.setEnabled(next);
-                      if (!next)
-                        await ref.read(cardPreviewPlayerProvider).stop();
-                    },
+          ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _showDeck
+                      ? Colors.black.withValues(alpha: 0.50)
+                      : Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: 0.80),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Theme.of(
+                        context,
+                      ).dividerColor.withValues(alpha: 0.65),
+                    ),
                   ),
-                _SortButton(
-                  key: _sortTutorialKey,
-                  sortOrder: model.sortOrder,
-                  onSelected: (order) => model.setSortOrder(order),
                 ),
-                _FilterButton(
-                  key: _filterTutorialKey,
-                  active: model.filter.isActive,
-                  onPressed: () async {
-                    final next = await showTimelineFilterSheet(
-                      context,
-                      initial: model.filter,
-                      availableGenres: model.availableFilterGenres,
-                    );
-                    if (next != null) await model.setFilter(next);
-                  },
-                ),
-                _ViewToggle(
-                  key: _viewTutorialKey,
-                  deck: _showDeck,
-                  onChanged: (deck) {
-                    if (!deck) ref.read(cardPreviewPlayerProvider).stop();
-                    setState(() {
-                      _deck = deck;
-                      _viewTutorialCue.reset();
-                    });
-                  },
-                ),
-                IconButton(
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const NotificationPage(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ScreenTop(
+                        showBack: false,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_showDeck)
+                              _CardPreviewToggle(
+                                key: _autoplayTutorialKey,
+                                enabled: ref
+                                    .watch(cardAutoplaySettingsProvider)
+                                    .enabled,
+                                onToggle: () async {
+                                  final settings = ref.read(
+                                    cardAutoplaySettingsProvider,
+                                  );
+                                  final next = !settings.enabled;
+                                  await settings.setEnabled(next);
+                                  if (!next)
+                                    await ref
+                                        .read(cardPreviewPlayerProvider)
+                                        .stop();
+                                },
+                              ),
+                            _SortButton(
+                              key: _sortTutorialKey,
+                              sortOrder: model.sortOrder,
+                              onSelected: (order) => model.setSortOrder(order),
+                            ),
+                            _FilterButton(
+                              key: _filterTutorialKey,
+                              active: model.filter.isActive,
+                              onPressed: () async {
+                                final next = await showTimelineFilterSheet(
+                                  context,
+                                  initial: model.filter,
+                                  availableGenres: model.availableFilterGenres,
+                                );
+                                if (next != null) await model.setFilter(next);
+                              },
+                            ),
+                            _ViewToggle(
+                              key: _viewTutorialKey,
+                              deck: _showDeck,
+                              onChanged: (deck) {
+                                if (!deck)
+                                  ref.read(cardPreviewPlayerProvider).stop();
+                                setState(() {
+                                  _deck = deck;
+                                  _viewTutorialCue.reset();
+                                });
+                              },
+                            ),
+                            IconButton(
+                              onPressed: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const NotificationPage(),
+                                  ),
+                                );
+                                if (!mounted) return;
+                                await ref
+                                    .read(notificationInboxProvider)
+                                    .load();
+                              },
+                              icon: _NotificationBellIcon(
+                                unread: notificationUnread,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                    if (!mounted) return;
-                    await ref.read(notificationInboxProvider).load();
-                  },
-                  icon: _NotificationBellIcon(unread: notificationUnread),
-                ),
-              ],
-            ),
-          ),
-          if (!_showDeck)
-            _TimelineGenreTabs(
-              genres: model.availableFilterGenres.toList(growable: false),
-              selectedGenre: model.filter.genres.length == 1
-                  ? model.filter.genres.first
-                  : null,
-              allSelected: model.filter.genres.isEmpty,
-              onSelected: (genre) =>
-                  unawaited(_selectTimelineGenre(model, genre)),
-              onSwipe: (direction) => _stepTimelineGenre(model, direction),
-            ),
-          if (model.filter.isActive && model.filterApplying)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: LinearProgressIndicator(color: mainColor, minHeight: 2),
-            ),
-          if (model.filterLoadError != null || model.sortLoadError != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-              child: Text(
-                model.filterLoadError ?? model.sortLoadError!,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: kashideErrorBannerText(context),
-                ),
-              ),
-            ),
-          if (model.filterClientGenreFallback &&
-              model.filterLoadError == null &&
-              model.filter.isActive)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: Text(
-                'ジャンル絞り込みを端末側で実行しています（Firestore インデックス待ち）。',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          if (model.filter.songArtist?.trim().isNotEmpty == true ||
-              model.filter.genres.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: Material(
-                color: kashideFilterBannerFill(context),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.music_note_rounded,
-                        color: mainColor,
-                        size: 18,
+                    if (!_showDeck)
+                      _TimelineGenreTabs(
+                          genres: model.availableFilterGenres.toList(
+                            growable: false,
+                          ),
+                          selectedGenre: model.filter.genres.length == 1
+                              ? model.filter.genres.first
+                              : null,
+                          allSelected: model.filter.genres.isEmpty,
+                          onSelected: (genre) =>
+                              unawaited(_selectTimelineGenre(model, genre)),
+                          onSwipe: (direction) =>
+                              _stepTimelineGenre(model, direction),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
+                    if (model.filter.isActive && model.filterApplying)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+                        child: LinearProgressIndicator(
+                          color: mainColor,
+                          minHeight: 2,
+                        ),
+                      ),
+                    if (model.filterLoadError != null ||
+                        model.sortLoadError != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                         child: Text(
-                          model.filter.songArtist?.trim().isNotEmpty == true
-                              ? '歌手「${model.filter.songArtist}」で絞り込み中'
-                              : 'ジャンル「${model.filter.genres.join('・')}」で絞り込み中',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          model.filterLoadError ?? model.sortLoadError!,
                           style: TextStyle(
                             fontSize: 13,
-                            color: kashideFilterBannerText(context),
+                            color: kashideErrorBannerText(context),
                           ),
                         ),
                       ),
-                      TextButton(
-                        onPressed: () => model.setFilter(
-                          model.filter.copyWith(
-                            genres: const {},
-                            clearSongArtist: true,
+                    if (model.filterClientGenreFallback &&
+                        model.filterLoadError == null &&
+                        model.filter.isActive)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                        child: Text(
+                          'ジャンル絞り込みを端末側で実行しています（Firestore インデックス待ち）。',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: mainColor,
-                          minimumSize: const Size(52, 36),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text('解除'),
                       ),
-                    ],
-                  ),
+                    if (model.filter.songArtist?.trim().isNotEmpty == true ||
+                        model.filter.songTitle?.trim().isNotEmpty == true ||
+                        model.filter.genres.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                        child: Material(
+                          color: kashideFilterBannerFill(context),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.music_note_rounded,
+                                  color: mainColor,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    model.filter.songTitle?.trim().isNotEmpty ==
+                                            true
+                                        ? '楽曲「${model.filter.songTitle}」で絞り込み中'
+                                        : model.filter.songArtist
+                                                  ?.trim()
+                                                  .isNotEmpty ==
+                                              true
+                                        ? '歌手「${model.filter.songArtist}」で絞り込み中'
+                                        : 'ジャンル「${model.filter.genres.join('・')}」で絞り込み中',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: kashideFilterBannerText(context),
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => model.setFilter(
+                                    model.filter.copyWith(
+                                      genres: const {},
+                                      clearSongArtist: true,
+                                      clearSongTitle: true,
+                                    ),
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: mainColor,
+                                    minimumSize: const Size(52, 36),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text('解除'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_showDeck && model.postsReady)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '表示: ${model.sortOrder.label}'
+                            '${model.filter.isActive ? ' · 絞り込み中' : ''}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ),
-          if (_showDeck && model.postsReady)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '表示: ${model.sortOrder.label}'
-                  '${model.filter.isActive ? ' · 絞り込み中' : ''}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-              ],
             ),
           ),
           Expanded(
@@ -392,24 +440,26 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                       model.filter.copyWith(
                         genres: const {},
                         songArtist: artist,
+                        clearSongTitle: true,
                       ),
                     ),
                     onFilterGenre: (genre) => model.setFilter(
                       model.filter.copyWith(
                         genres: {genre},
                         clearSongArtist: true,
+                        clearSongTitle: true,
                       ),
                     ),
                     onPlay: _toggleTimelinePreview,
                     onShare: (post) => unawaited(
                       openLyricShare(
-                      context,
-                      LyricShareData(
-                        lyrics: post.text,
-                        title: post.singName,
-                        artist: post.artist,
-                        genres: post.genres.whereType<String>().toList(),
-                      ),
+                        context,
+                        LyricShareData(
+                          lyrics: post.text,
+                          title: post.singName,
+                          artist: post.artist,
+                          genres: post.genres.whereType<String>().toList(),
+                        ),
                       ),
                     ),
                     onAddToPlaylist: (post) =>
@@ -463,8 +513,8 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                                 message: model.filterLoadError != null
                                     ? '絞り込みを読み込めませんでした'
                                     : model.filter.isActive
-                                        ? '条件に合う投稿がありません'
-                                        : 'まだ歌詞の投稿がありません',
+                                    ? '条件に合う投稿がありません'
+                                    : 'まだ歌詞の投稿がありません',
                                 detail: model.filterLoadError,
                               )
                             else
@@ -488,9 +538,9 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                                             : '${posts.length}件 · ${model.sortOrder.label}',
                                         style: TextStyle(
                                           fontSize: 13,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ),
@@ -499,12 +549,39 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                                       key: ValueKey(post.id),
                                       post: post,
                                       onPlay: _toggleTimelinePreview,
+                                      onFilterSong: () => model.setFilter(
+                                        model.filter.copyWith(
+                                          genres: const {},
+                                          songTitle: post.singName,
+                                          clearSongArtist: true,
+                                        ),
+                                      ),
+                                      onFilterArtist: () => model.setFilter(
+                                        model.filter.copyWith(
+                                          genres: const {},
+                                          songArtist: post.artist,
+                                          clearSongTitle: true,
+                                        ),
+                                      ),
                                       isPlaying:
                                           previewPlayer.playingPostId ==
                                               post.id &&
                                           previewPlayer.isPlaying,
                                       onPlaylist: () =>
                                           _pickPlaylist(context, model, post),
+                                      onShare: () => unawaited(
+                                        openLyricShare(
+                                          context,
+                                          LyricShareData(
+                                            lyrics: post.text,
+                                            title: post.singName,
+                                            artist: post.artist,
+                                            genres: post.genres
+                                                .whereType<String>()
+                                                .toList(),
+                                          ),
+                                        ),
+                                      ),
                                       menuItems: post.posterId == model.uid
                                           ? const [
                                               PopupMenuItem(
@@ -542,12 +619,15 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                                   color: mainColor,
                                 ),
                               ),
-                            const SizedBox(height: 24),
+                            // The home navigation is intentionally overlaid as
+                            // translucent glass; retain a comfortable final
+                            // scroll position beneath it.
+                            const SizedBox(height: 120),
                           ],
                         ),
                       ),
                     ),
-                ),
+                  ),
           ),
         ],
       ),
@@ -751,7 +831,9 @@ class _TimelineGenreTabsState extends State<_TimelineGenreTabs> {
     for (var i = 0; i < index; i++) {
       leadingWidth += _tabWidth(tabs[i]);
     }
-    final target = leadingWidth + _tabWidth(tabs[index]) / 2 -
+    final target =
+        leadingWidth +
+        _tabWidth(tabs[index]) / 2 -
         _scrollController.position.viewportDimension / 2;
     _scrollController.animateTo(
       target.clamp(0.0, _scrollController.position.maxScrollExtent).toDouble(),
@@ -786,10 +868,13 @@ class _TimelineGenreTabsState extends State<_TimelineGenreTabs> {
       height: 46,
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
       ),
       child: Listener(
-        onPointerDown: (event) => _pointerStarts[event.pointer] = event.position,
+        onPointerDown: (event) =>
+            _pointerStarts[event.pointer] = event.position,
         onPointerCancel: (event) => _pointerStarts.remove(event.pointer),
         onPointerUp: (event) {
           final start = _pointerStarts.remove(event.pointer);

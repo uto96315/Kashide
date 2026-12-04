@@ -16,9 +16,9 @@ Future<TimelineFilterState?> showTimelineFilterSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (context) => _TimelineFilterSheet(
-          initial: initial,
-          availableGenres: availableGenres,
-        ),
+      initial: initial,
+      availableGenres: availableGenres,
+    ),
   );
 }
 
@@ -46,12 +46,13 @@ class _TimelineFilterSheetState extends State<_TimelineFilterSheet> {
   static const _collapsedGenreVisibleCount = 6;
 
   TimelineFilterState get _draft => TimelineFilterState(
-        genres: _genres,
-        commentFilter: _comments,
-        youtubeFilter: _youtube,
-        explanationFilter: _explanation,
+    genres: _genres,
+    commentFilter: _comments,
+    youtubeFilter: _youtube,
+    explanationFilter: _explanation,
     songArtist: widget.initial.songArtist,
-      );
+    songTitle: widget.initial.songTitle,
+  );
 
   List<String> get _orderedGenres {
     final sorted = widget.availableGenres.toList()..sort();
@@ -110,12 +111,15 @@ class _TimelineFilterSheetState extends State<_TimelineFilterSheet> {
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 48),
-                            side: BorderSide(color: Theme.of(context).dividerColor),
-                            foregroundColor:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
+                            side: BorderSide(
+                              color: Theme.of(context).dividerColor,
+                            ),
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                          ),
+                            ),
                           ),
                           onPressed: () =>
                               Navigator.pop(context, TimelineFilterState.empty),
@@ -159,118 +163,122 @@ class _TimelineFilterSheetState extends State<_TimelineFilterSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-          const _SectionTitle('ジャンル'),
-          const SizedBox(height: 8),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            alignment: Alignment.topCenter,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final genre in visibleGenres)
-                  FilterChip(
-                    label: Text(
-                      genre,
-                      style: TextStyle(
-                        color: _genres.contains(genre)
-                            ? mainColor
-                            : kashidePrimaryText(context),
+                    const _SectionTitle('ジャンル'),
+                    const SizedBox(height: 8),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      alignment: Alignment.topCenter,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final genre in visibleGenres)
+                            FilterChip(
+                              label: Text(
+                                genre,
+                                style: TextStyle(
+                                  color: _genres.contains(genre)
+                                      ? mainColor
+                                      : kashidePrimaryText(context),
+                                ),
+                              ),
+                              backgroundColor: kashideChipUnselectedFill(
+                                context,
+                              ),
+                              selected: _genres.contains(genre),
+                              selectedColor: mainColor.withValues(alpha: 0.28),
+                              checkmarkColor: mainColor,
+                              side: BorderSide(
+                                color: Theme.of(context).dividerColor,
+                              ),
+                              onSelected: (selected) {
+                                setState(() {
+                                  if (selected) {
+                                    _genres.add(genre);
+                                  } else {
+                                    _genres.remove(genre);
+                                  }
+                                });
+                              },
+                            ),
+                        ],
                       ),
                     ),
-                    backgroundColor: kashideChipUnselectedFill(context),
-                    selected: _genres.contains(genre),
-                    selectedColor: mainColor.withValues(alpha: 0.28),
-                    checkmarkColor: mainColor,
-                    side: BorderSide(color: Theme.of(context).dividerColor),
-                    onSelected: (selected) {
-                      setState(() {
-                        if (selected) {
-                          _genres.add(genre);
-                        } else {
-                          _genres.remove(genre);
-                        }
-                      });
-                    },
-                  ),
-              ],
-            ),
-          ),
-          if (canCollapseGenres)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
+                    if (canCollapseGenres)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
                           onPressed: () =>
                               setState(() => _showAllGenres = !_showAllGenres),
-                style: TextButton.styleFrom(
+                          style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 4,
                               vertical: 4,
                             ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _showAllGenres ? '閉じる' : '残りを表示',
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _showAllGenres ? '閉じる' : '残りを表示',
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: mainColor,
                                 ),
-                    ),
-                    Icon(
+                              ),
+                              Icon(
                                 _showAllGenres
                                     ? Icons.expand_less_rounded
                                     : Icons.expand_more_rounded,
-                      size: 20,
-                      color: mainColor,
+                                size: 20,
+                                color: mainColor,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 20),
+                    const _SectionTitle('コメント'),
+                    const SizedBox(height: 8),
+                    _SegmentRow<TimelineCommentFilter>(
+                      values: TimelineCommentFilter.values,
+                      selected: _comments,
+                      label: (v) => switch (v) {
+                        TimelineCommentFilter.all => 'すべて',
+                        TimelineCommentFilter.withComments => 'あり',
+                        TimelineCommentFilter.withoutComments => 'なし',
+                      },
+                      onChanged: (v) => setState(() => _comments = v),
                     ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 20),
-          const _SectionTitle('コメント'),
-          const SizedBox(height: 8),
-          _SegmentRow<TimelineCommentFilter>(
-            values: TimelineCommentFilter.values,
-            selected: _comments,
-            label: (v) => switch (v) {
-              TimelineCommentFilter.all => 'すべて',
-              TimelineCommentFilter.withComments => 'あり',
-              TimelineCommentFilter.withoutComments => 'なし',
-            },
-            onChanged: (v) => setState(() => _comments = v),
-          ),
-          const SizedBox(height: 16),
-          const _SectionTitle('再生リンク'),
-          const SizedBox(height: 8),
-          _SegmentRow<TimelineTriFilter>(
-            values: TimelineTriFilter.values,
-            selected: _youtube,
-            label: (v) => switch (v) {
-              TimelineTriFilter.all => 'すべて',
-              TimelineTriFilter.yes => 'あり',
-              TimelineTriFilter.no => 'なし',
-            },
-            onChanged: (v) => setState(() => _youtube = v),
-          ),
-          const SizedBox(height: 16),
-          const _SectionTitle('ひとこと'),
-          const SizedBox(height: 8),
-          _SegmentRow<TimelineTriFilter>(
-            values: TimelineTriFilter.values,
-            selected: _explanation,
-            label: (v) => switch (v) {
-              TimelineTriFilter.all => 'すべて',
-              TimelineTriFilter.yes => 'あり',
-              TimelineTriFilter.no => 'なし',
-            },
-            onChanged: (v) => setState(() => _explanation = v),
-          ),
+                    const SizedBox(height: 16),
+                    const _SectionTitle('再生リンク'),
+                    const SizedBox(height: 8),
+                    _SegmentRow<TimelineTriFilter>(
+                      values: TimelineTriFilter.values,
+                      selected: _youtube,
+                      label: (v) => switch (v) {
+                        TimelineTriFilter.all => 'すべて',
+                        TimelineTriFilter.yes => 'あり',
+                        TimelineTriFilter.no => 'なし',
+                      },
+                      onChanged: (v) => setState(() => _youtube = v),
+                    ),
+                    const SizedBox(height: 16),
+                    const _SectionTitle('ひとこと'),
+                    const SizedBox(height: 8),
+                    _SegmentRow<TimelineTriFilter>(
+                      values: TimelineTriFilter.values,
+                      selected: _explanation,
+                      label: (v) => switch (v) {
+                        TimelineTriFilter.all => 'すべて',
+                        TimelineTriFilter.yes => 'あり',
+                        TimelineTriFilter.no => 'なし',
+                      },
+                      onChanged: (v) => setState(() => _explanation = v),
+                    ),
                   ],
                 ),
               ),

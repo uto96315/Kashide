@@ -56,6 +56,7 @@ class SavedAccountsStore {
     final existing = current.where((a) => a.uid == account.uid).firstOrNull;
     final merged = account.copyWith(
       password: account.password.isNotEmpty ? account.password : (existing?.password ?? ''),
+      switchSecret: account.switchSecret ?? existing?.switchSecret,
       displayName: account.displayName ?? existing?.displayName,
       iconUrl: account.iconUrl ?? existing?.iconUrl,
     );

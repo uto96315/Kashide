@@ -32,6 +32,7 @@ void main() {
           'images/card_sad.jpg',
           'images/card_rainy_window.png',
           'images/card_sakura_rain.png',
+          'images/card_machinami.png',
           'images/card_river2.png',
         ],
         contains(first),

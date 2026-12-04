@@ -25,6 +25,7 @@ String swipeCardSceneFor(Iterable<String> genres, {String? seed}) {
         'images/card_life.jpg',
         'images/card_river.png',
         'images/card_train_sunset.png',
+        'images/card_sea.png',
       ],
       seed,
     );
@@ -35,6 +36,7 @@ String swipeCardSceneFor(Iterable<String> genres, {String? seed}) {
         'images/card_sad.jpg',
         'images/card_rainy_window.png',
         'images/card_sakura_rain.png',
+        'images/card_machinami.png',
         'images/card_river2.png',
       ],
       seed,
@@ -63,6 +65,7 @@ String swipeCardSceneFor(Iterable<String> genres, {String? seed}) {
         'images/card_western.jpg',
         'images/card_countryride.png',
         'images/card_train_sunset.png',
+        'images/card_sea.png',
       ],
       seed,
     );
@@ -74,6 +77,7 @@ String swipeCardSceneFor(Iterable<String> genres, {String? seed}) {
         'images/card_female.jpg',
         'images/card_rainy_window.png',
         'images/card_sakura_rain.png',
+        'images/card_room02.png',
       ],
       seed,
     );
@@ -84,6 +88,7 @@ String swipeCardSceneFor(Iterable<String> genres, {String? seed}) {
         'images/card_youth.jpg',
         'images/card_river.png',
         'images/card_sakura_rain.png',
+        'images/card_sea.png',
       ],
       seed,
     );
@@ -104,6 +109,9 @@ String swipeCardSceneFor(Iterable<String> genres, {String? seed}) {
       'images/card_rainy_window.png',
       'images/card_train_sunset.png',
       'images/card_sakura_rain.png',
+      'images/card_machinami.png',
+      'images/card_room02.png',
+      'images/card_sea.png',
       'images/card_river.png',
       'images/card_room.png',
     ],

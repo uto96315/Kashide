@@ -1,5 +1,10 @@
 const functions = require('firebase-functions');
 const admin = require('firebase-admin');
+const {
+  assertAnonymousRegistration,
+  assertAnonymousSwitchRequest,
+  hashSecret,
+} = require('./anonymous_switch_credentials');
 
 admin.initializeApp();
 
@@ -162,15 +167,46 @@ exports.notifyOnPostComment = functions.firestore
   });
 
 /**
- * 端末に保存した匿名アカウントへ切り替えるためのカスタムトークンを発行する。
- * デプロイ: firebase deploy --only functions:createAnonymousSwitchToken
+ * 匿名アカウント本人が切替用の秘密鍵を登録する。
+ * デプロイ: firebase deploy --only functions:registerAnonymousSwitchSecret,functions:createAnonymousSwitchToken
+ */
+exports.registerAnonymousSwitchSecret = functions.https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'ログインが必要です。');
+  }
+
+  const secret = data && data.secret;
+  let secretHash;
+  try {
+    secretHash = assertAnonymousRegistration(context.auth, secret);
+  } catch (e) {
+    throw new functions.https.HttpsError(e.code, e.message);
+  }
+
+  await admin.firestore()
+    .collection('anonymousSwitchCredentials')
+    .doc(context.auth.uid)
+    .collection('devices')
+    .doc(secretHash)
+    .set({
+      secretHash,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+  return { registered: true };
+});
+
+/**
+ * 秘密鍵を持つ端末に、保存済み匿名アカウントのカスタムトークンを発行する。
+ * デプロイ: firebase deploy --only functions:registerAnonymousSwitchSecret,functions:createAnonymousSwitchToken
  */
 exports.createAnonymousSwitchToken = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'ログインが必要です。');
   }
   const targetUid = data && data.uid;
-  if (!targetUid || typeof targetUid !== 'string') {
+  const secret = data && data.secret;
+  if (typeof targetUid !== 'string' || targetUid.length === 0) {
     throw new functions.https.HttpsError('invalid-argument', 'uid が必要です。');
   }
 
@@ -178,17 +214,34 @@ exports.createAnonymousSwitchToken = functions.https.onCall(async (data, context
   try {
     target = await admin.auth().getUser(targetUid);
   } catch (e) {
-    throw new functions.https.HttpsError('not-found', 'ユーザーが見つかりません。');
+    if (e.code === 'auth/user-not-found') {
+      throw new functions.https.HttpsError('not-found', 'ユーザーが見つかりません。');
+    }
+    throw e;
   }
 
-  const hasPassword = target.providerData.some((p) => p.providerId === 'password');
-  if (hasPassword) {
-    throw new functions.https.HttpsError(
-      'failed-precondition',
-      'メールアドレス登録済みのアカウントは通常のログインを使ってください。',
-    );
+  const credentialRef = admin.firestore()
+    .collection('anonymousSwitchCredentials')
+    .doc(targetUid)
+    .collection('devices');
+  let credentialHash;
+  try {
+    const requestedHash = hashSecret(secret);
+    const credential = await credentialRef.doc(requestedHash).get();
+    credentialHash = assertAnonymousSwitchRequest({
+      auth: context.auth,
+      uid: targetUid,
+      secret,
+      userRecord: target,
+      storedSecretHash: credential.exists ? credential.data().secretHash : null,
+    });
+  } catch (e) {
+    throw new functions.https.HttpsError(e.code, e.message);
   }
 
+  if (!credentialHash) {
+    throw new functions.https.HttpsError('permission-denied', '切り替え用の秘密鍵を確認できませんでした。');
+  }
   const token = await admin.auth().createCustomToken(targetUid);
   return { token };
 });

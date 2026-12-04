@@ -18,4 +18,16 @@ void main() {
     );
     expect(filtered.map((p) => p.id).toList(), ['a']);
   });
+
+  test('applyTimelineFilter by exact song title', () {
+    final target = fakePost(id: 'target', singName: 'Over');
+    final other = fakePost(id: 'other', singName: 'HANABI');
+
+    final filtered = applyTimelineFilter(
+      [target, other],
+      const TimelineFilterState(songTitle: 'Over'),
+    );
+
+    expect(filtered.map((post) => post.id), ['target']);
+  });
 }

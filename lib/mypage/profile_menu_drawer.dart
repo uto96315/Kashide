@@ -36,14 +36,11 @@ class ProfileMenuDrawer extends ConsumerStatefulWidget {
   static const _bg = Color(0xFFF2F2F7);
   static const _label = Color(0xFF3A3A3C);
   static const _secondary = Color(0xFF8E8E93);
-  static const _separator = Color(0xFFE5E5EA);
-
   @override
   ConsumerState<ProfileMenuDrawer> createState() => _ProfileMenuDrawerState();
 }
 
 class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
-
   @override
   void initState() {
     super.initState();
@@ -60,22 +57,27 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
     final autoplay = ref.watch(cardAutoplaySettingsProvider);
     final themeSettings = ref.watch(appThemeSettingsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final menuBg = Theme.of(context).drawerTheme.backgroundColor ??
+    final menuBg =
+        Theme.of(context).drawerTheme.backgroundColor ??
         (isDark ? const Color(0xFF1C1C1E) : ProfileMenuDrawer._bg);
-    final labelColor =
-        isDark ? Colors.white : ProfileMenuDrawer._label;
-    final secondaryColor =
-        isDark ? const Color(0xFFAEAEB2) : ProfileMenuDrawer._secondary;
+    final labelColor = isDark ? Colors.white : ProfileMenuDrawer._label;
+    final secondaryColor = isDark
+        ? const Color(0xFFAEAEB2)
+        : ProfileMenuDrawer._secondary;
     final savedAccounts = ref.watch(savedAccountsProvider);
     final authUser = FirebaseAuth.instance.currentUser;
     final currentUid = authUser?.uid;
     final isAnonymous = authUser?.isAnonymous ?? false;
-    final currentAccount =
-        savedAccounts.accounts.where((a) => a.uid == currentUid).firstOrNull;
-    final profileName = isAnonymous && savedAccounts.ready && currentAccount != null
+    final currentAccount = savedAccounts.accounts
+        .where((a) => a.uid == currentUid)
+        .firstOrNull;
+    final profileName =
+        isAnonymous && savedAccounts.ready && currentAccount != null
         ? SavedAccount.listLabel(savedAccounts.accounts, currentAccount)
         : displayUserName(widget.model.userName);
-    final version = Platform.isIOS ? widget.model.iosVersion : widget.model.androidVersion;
+    final version = Platform.isIOS
+        ? widget.model.iosVersion
+        : widget.model.androidVersion;
     final hasAvatar = isUsableNetworkImageUrl(widget.model.userImageURL);
 
     return Drawer(
@@ -93,7 +95,11 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: Icon(CupertinoIcons.xmark, size: 22, color: labelColor),
+                    icon: Icon(
+                      CupertinoIcons.xmark,
+                      size: 22,
+                      color: labelColor,
+                    ),
                   ),
                   const Spacer(),
                 ],
@@ -105,206 +111,248 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: kashideAvatarPlaceholderFill(context),
-                    backgroundImage:
-                        hasAvatar ? NetworkImage(normalizeNetworkImageUrl(widget.model.userImageURL)!) : null,
-                    child: hasAvatar
-                        ? null
-                        : Icon(
-                            CupertinoIcons.person_fill,
-                            size: 28,
-                            color: kashideSecondaryText(context),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 28,
+                            backgroundColor: kashideAvatarPlaceholderFill(
+                              context,
+                            ),
+                            backgroundImage: hasAvatar
+                                ? NetworkImage(
+                                    normalizeNetworkImageUrl(
+                                      widget.model.userImageURL,
+                                    )!,
+                                  )
+                                : null,
+                            child: hasAvatar
+                                ? null
+                                : Icon(
+                                    CupertinoIcons.person_fill,
+                                    size: 28,
+                                    color: kashideSecondaryText(context),
+                                  ),
                           ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      profileName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: labelColor,
-                        height: 1.2,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              profileName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: labelColor,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-            if (savedAccounts.ready) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  'アカウント',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: secondaryColor.withValues(alpha: 0.95),
-                  ),
-                ),
-              ),
-              _Section(
-                children: [
-                  if (savedAccounts.accounts.isEmpty)
-                    _Tile(
-                      icon: CupertinoIcons.person_fill,
-                      title: profileName,
-                      showChevron: false,
-                      onTap: () {},
-                    )
-                  else
-                    for (var i = 0; i < savedAccounts.accounts.length; i++)
-                      _AccountTile(
-                        account: savedAccounts.accounts[i],
-                        title: SavedAccount.listLabel(
-                          savedAccounts.accounts,
-                          savedAccounts.accounts[i],
+                    const SizedBox(height: 28),
+                    if (savedAccounts.ready) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                        child: Text(
+                          'アカウント',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: secondaryColor.withValues(alpha: 0.95),
+                          ),
                         ),
-                        selected: savedAccounts.accounts[i].uid == currentUid,
-                        showDivider: i < savedAccounts.accounts.length,
-                        onTap: () => _switchAccount(context, ref, savedAccounts.accounts[i]),
-                        onRemove: () => _removeAccount(context, ref, savedAccounts.accounts[i]),
                       ),
-                  _Tile(
-                    icon: CupertinoIcons.person_add,
-                    title: 'アカウントを追加',
-                    showDivider: false,
-                    onTap: () => _openAddAccount(context, ref, savedAccounts.accounts.length),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-            ],
-            _Section(
-              children: [
-                if (isAnonymous)
-                  _Tile(
-                    icon: CupertinoIcons.envelope,
-                    title: 'メールアドレスを登録',
-                    onTap: () => _closeAndPush(context, const LinkEmailAccountPage()),
-                  ),
-                _Tile(
-                  icon: CupertinoIcons.person_crop_circle,
-                  title: 'プロフィール編集',
-                  onTap: () => _closeAndPush(
-                    context,
-                    EditUserDetailsPage(
-                      widget.model.userName ?? '',
-                      widget.model.userAge ?? '',
-                      widget.model.userIntroduction ?? '',
-                      widget.model.userGender ?? '',
-                      widget.model.userFavorite!,
-                      widget.model.userImageURL ?? '',
+                      _Section(
+                        children: [
+                          if (savedAccounts.accounts.isEmpty)
+                            _Tile(
+                              icon: CupertinoIcons.person_fill,
+                              title: profileName,
+                              showChevron: false,
+                              onTap: () {},
+                            )
+                          else
+                            for (
+                              var i = 0;
+                              i < savedAccounts.accounts.length;
+                              i++
+                            )
+                              _AccountTile(
+                                account: savedAccounts.accounts[i],
+                                title: SavedAccount.listLabel(
+                                  savedAccounts.accounts,
+                                  savedAccounts.accounts[i],
+                                ),
+                                selected:
+                                    savedAccounts.accounts[i].uid == currentUid,
+                                showDivider: i < savedAccounts.accounts.length,
+                                onTap: () => _switchAccount(
+                                  context,
+                                  ref,
+                                  savedAccounts.accounts[i],
+                                ),
+                                onRemove: () => _removeAccount(
+                                  context,
+                                  ref,
+                                  savedAccounts.accounts[i],
+                                ),
+                              ),
+                          _Tile(
+                            icon: CupertinoIcons.person_add,
+                            title: 'アカウントを追加',
+                            showDivider: false,
+                            onTap: () => _openAddAccount(
+                              context,
+                              ref,
+                              savedAccounts.accounts.length,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    _Section(
+                      children: [
+                        if (isAnonymous)
+                          _Tile(
+                            icon: CupertinoIcons.envelope,
+                            title: 'メールアドレスを登録',
+                            onTap: () => _closeAndPush(
+                              context,
+                              const LinkEmailAccountPage(),
+                            ),
+                          ),
+                        _Tile(
+                          icon: CupertinoIcons.person_crop_circle,
+                          title: 'プロフィール編集',
+                          onTap: () => _closeAndPush(
+                            context,
+                            EditUserDetailsPage(
+                              widget.model.userName ?? '',
+                              widget.model.userAge ?? '',
+                              widget.model.userIntroduction ?? '',
+                              widget.model.userGender ?? '',
+                              widget.model.userFavorite!,
+                              widget.model.userImageURL ?? '',
+                            ),
+                          ),
+                        ),
+                        _Tile(
+                          icon: CupertinoIcons.heart,
+                          title: 'いいねした歌詞',
+                          onTap: () =>
+                              _closeAndPush(context, const LikedPostsPage()),
+                        ),
+                        _Tile(
+                          icon: CupertinoIcons.lightbulb,
+                          title: 'タイムラインの使い方',
+                          onTap: () {
+                            Navigator.pop(context);
+                            ref.read(homeTabIndexProvider.notifier).setTab(0);
+                            ref
+                                .read(
+                                  timelineControlsTutorialReplayProvider
+                                      .notifier,
+                                )
+                                .schedule();
+                          },
+                        ),
+                        _Tile(
+                          icon: CupertinoIcons.music_note_list,
+                          title: 'プレイリスト',
+                          onTap: () =>
+                              _closeAndPush(context, const PlaylistPage()),
+                        ),
+                        _Tile(
+                          icon: CupertinoIcons.hand_raised,
+                          title: 'ブロック中のユーザー',
+                          onTap: () =>
+                              _closeAndPush(context, const BlockedUsersPage()),
+                          showDivider: false,
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                _Tile(
-                  icon: CupertinoIcons.heart,
-                  title: 'いいねした歌詞',
-                  onTap: () => _closeAndPush(context, const LikedPostsPage()),
-                ),
-                _Tile(
-                  icon: CupertinoIcons.lightbulb,
-                  title: 'タイムラインの使い方',
-                  onTap: () {
-                    Navigator.pop(context);
-                    ref.read(homeTabIndexProvider.notifier).setTab(0);
-                    ref
-                        .read(timelineControlsTutorialReplayProvider.notifier)
-                        .schedule();
-                  },
-                ),
-                _Tile(
-                  icon: CupertinoIcons.music_note_list,
-                  title: 'プレイリスト',
-                  onTap: () => _closeAndPush(context, const PlaylistPage()),
-                ),
-                _Tile(
-                  icon: CupertinoIcons.hand_raised,
-                  title: 'ブロック中のユーザー',
-                  onTap: () => _closeAndPush(context, const BlockedUsersPage()),
-                  showDivider: false,
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _Section(
-              children: [
-                _SwitchTile(
-                  icon: CupertinoIcons.moon_fill,
-                  title: 'ダークモード',
-                  subtitle: 'オフにすると従来の明るい表示に戻ります',
-                  value: themeSettings.darkMode,
-                  onChanged: (v) => ref.read(appThemeSettingsProvider).setDarkMode(v),
-                ),
-                _SwitchTile(
-                  icon: CupertinoIcons.play_circle,
-                  title: 'カード表示で曲を自動再生',
-                  subtitle: 'Apple Music プレビュー（約30秒）をアプリ内で再生します',
-                  value: autoplay.enabled,
-                  onChanged: (v) async {
-                    await ref.read(cardAutoplaySettingsProvider).setEnabled(v);
-                    if (!v) await ref.read(cardPreviewPlayerProvider).stop();
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _Section(
-              children: [
-                _Tile(
-                  icon: CupertinoIcons.star,
-                  title: Platform.isIOS ? 'App Store で評価する' : 'ストアで評価する',
-                  onTap: () {
-                    Navigator.pop(context);
-                    widget.model.requestReview();
-                  },
-                  showDivider: false,
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            _Section(
-              children: [
-                _Tile(
-                  icon: CupertinoIcons.square_arrow_right,
-                  title: 'ログアウト',
-                  titleColor: const Color(0xFFFF3B30),
-                  iconColor: const Color(0xFFFF3B30),
-                  showChevron: false,
-                  showDivider: false,
-                  onTap: () async {
-                    Navigator.pop(context);
-                    final ok = await showAppConfirm(
-                      context,
-                      title: 'ログアウト',
-                      message: 'ログアウトしますか？',
-                      confirm: 'ログアウト',
-                    );
-                    if (!ok || !context.mounted) return;
-                    await widget.onLogOut();
-                  },
-                ),
-              ],
-            ),
-            if ((version ?? '').isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(
-                'バージョン $version',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: ProfileMenuDrawer._secondary),
-              ),
-            ],
-            const SizedBox(height: 12),
+                    const SizedBox(height: 20),
+                    _Section(
+                      children: [
+                        _SwitchTile(
+                          icon: CupertinoIcons.moon_fill,
+                          title: 'ダークモード',
+                          subtitle: 'オフにすると従来の明るい表示に戻ります',
+                          value: themeSettings.darkMode,
+                          onChanged: (v) =>
+                              ref.read(appThemeSettingsProvider).setDarkMode(v),
+                        ),
+                        _SwitchTile(
+                          icon: CupertinoIcons.play_circle,
+                          title: 'カード表示で曲を自動再生',
+                          subtitle: 'Apple Music プレビュー（約30秒）をアプリ内で再生します',
+                          value: autoplay.enabled,
+                          onChanged: (v) async {
+                            await ref
+                                .read(cardAutoplaySettingsProvider)
+                                .setEnabled(v);
+                            if (!v)
+                              await ref.read(cardPreviewPlayerProvider).stop();
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    _Section(
+                      children: [
+                        _Tile(
+                          icon: CupertinoIcons.star,
+                          title: Platform.isIOS
+                              ? 'App Store で評価する'
+                              : 'ストアで評価する',
+                          onTap: () {
+                            Navigator.pop(context);
+                            widget.model.requestReview();
+                          },
+                          showDivider: false,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    _Section(
+                      children: [
+                        _Tile(
+                          icon: CupertinoIcons.square_arrow_right,
+                          title: 'ログアウト',
+                          titleColor: const Color(0xFFFF3B30),
+                          iconColor: const Color(0xFFFF3B30),
+                          showChevron: false,
+                          showDivider: false,
+                          onTap: () async {
+                            Navigator.pop(context);
+                            final ok = await showAppConfirm(
+                              context,
+                              title: 'ログアウト',
+                              message: 'ログアウトしますか？',
+                              confirm: 'ログアウト',
+                            );
+                            if (!ok || !context.mounted) return;
+                            await widget.onLogOut();
+                          },
+                        ),
+                      ],
+                    ),
+                    if ((version ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        'バージョン $version',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: ProfileMenuDrawer._secondary,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
@@ -320,8 +368,21 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   }
 
-  Future<void> _switchAccount(BuildContext context, WidgetRef ref, SavedAccount account) async {
+  Future<void> _switchAccount(
+    BuildContext context,
+    WidgetRef ref,
+    SavedAccount account,
+  ) async {
     if (account.uid == FirebaseAuth.instance.currentUser?.uid) return;
+    if (account.isAnonymousPlaceholder && !account.canQuickSwitch) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('この匿名アカウントは切り替え設定が未完了です。利用中の端末でアカウントを再登録してください。'),
+        ),
+      );
+      return;
+    }
     if (!account.canQuickSwitch) {
       Navigator.pop(context);
       Navigator.push(
@@ -338,7 +399,9 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
     ref.read(accountSwitchInProgressProvider.notifier).set(true);
     Navigator.pop(context);
     try {
-      await ref.read(accountSwitchServiceProvider).switchToAccount(account, homeTabIndex: 3);
+      await ref
+          .read(accountSwitchServiceProvider)
+          .switchToAccount(account, homeTabIndex: 3);
       await ref.read(savedAccountsProvider).reload();
     } on FirebaseAuthException catch (_) {
       ref.read(accountSwitchInProgressProvider.notifier).set(false);
@@ -366,11 +429,17 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
       final message = account.isAnonymousPlaceholder
           ? '匿名アカウントの切り替えに失敗しました。'
           : '切り替えに失敗しました。パスワードを変更した場合は再度ログインしてください。';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
-  Future<void> _openAddAccount(BuildContext context, WidgetRef ref, int count) async {
+  Future<void> _openAddAccount(
+    BuildContext context,
+    WidgetRef ref,
+    int count,
+  ) async {
     if (count >= maxSavedAccounts) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('アカウントは最大$maxSavedAccounts件まで保存できます')),
@@ -387,7 +456,10 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
   }
 
   /// 別アカウント追加前に、今のアカウントをワンタップ切替できるようパスワードを保存する。
-  Future<bool> _ensureCurrentAccountPasswordSaved(BuildContext context, WidgetRef ref) async {
+  Future<bool> _ensureCurrentAccountPasswordSaved(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final user = FirebaseAuth.instance.currentUser;
     final email = user?.email?.trim();
     if (user == null) return false;
@@ -413,9 +485,14 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
     if (password == null || password.isEmpty) return false;
 
     try {
-      final cred = EmailAuthProvider.credential(email: email, password: password);
+      final cred = EmailAuthProvider.credential(
+        email: email,
+        password: password,
+      );
       await user.reauthenticateWithCredential(cred);
-      await ref.read(savedAccountsProvider).syncAfterAuth(email: email, password: password);
+      await ref
+          .read(savedAccountsProvider)
+          .syncAfterAuth(email: email, password: password);
       return true;
     } catch (_) {
       if (context.mounted) {
@@ -454,8 +531,14 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('キャンセル')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('保存'),
+          ),
         ],
       ),
     );
@@ -463,7 +546,11 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
     return controller.text;
   }
 
-  Future<void> _removeAccount(BuildContext context, WidgetRef ref, SavedAccount account) async {
+  Future<void> _removeAccount(
+    BuildContext context,
+    WidgetRef ref,
+    SavedAccount account,
+  ) async {
     final ok = await showAppConfirm(
       context,
       title: '端末から削除',
@@ -526,7 +613,11 @@ class _AccountTile extends StatelessWidget {
                     backgroundImage: hasAvatar ? NetworkImage(avatarUrl) : null,
                     child: hasAvatar
                         ? null
-                        : Icon(CupertinoIcons.person_fill, size: 16, color: secondary),
+                        : Icon(
+                            CupertinoIcons.person_fill,
+                            size: 16,
+                            color: secondary,
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -556,7 +647,11 @@ class _AccountTile extends StatelessWidget {
                     ),
                   ),
                   if (selected)
-                    const Icon(CupertinoIcons.checkmark_circle_fill, size: 22, color: Color(0xFFFF749E)),
+                    const Icon(
+                      CupertinoIcons.checkmark_circle_fill,
+                      size: 22,
+                      color: Color(0xFFFF749E),
+                    ),
                 ],
               ),
             ),
@@ -609,7 +704,9 @@ class _SwitchTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final label = isDark ? Colors.white : ProfileMenuDrawer._label;
-    final secondary = isDark ? const Color(0xFFAEAEB2) : ProfileMenuDrawer._secondary;
+    final secondary = isDark
+        ? const Color(0xFFAEAEB2)
+        : ProfileMenuDrawer._secondary;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
       child: Row(
@@ -626,12 +723,20 @@ class _SwitchTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: label),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                    color: label,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 12, height: 1.35, color: secondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: secondary,
+                  ),
                 ),
               ],
             ),
@@ -708,7 +813,8 @@ class _Tile extends StatelessWidget {
             ),
           ),
         ),
-        if (showDivider) Divider(height: 1, thickness: 0.5, indent: 52, color: divider),
+        if (showDivider)
+          Divider(height: 1, thickness: 0.5, indent: 52, color: divider),
       ],
     );
   }

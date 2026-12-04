@@ -47,17 +47,22 @@ import 'auth/saved_accounts_store.dart';
 
 final appAnalyticsProvider = Provider<AppAnalytics>((ref) => AppAnalytics());
 
-final savedAccountsStoreProvider = Provider<SavedAccountsStore>((ref) => SavedAccountsStore());
+final savedAccountsStoreProvider = Provider<SavedAccountsStore>(
+  (ref) => SavedAccountsStore(),
+);
 
 final accountSwitchServiceProvider = Provider<AccountSwitchService>((ref) {
   return AccountSwitchService(
     ref.watch(savedAccountsStoreProvider),
     ref,
-    ({int homeTabIndex = 0}) => refreshUserSession(ref, homeTabIndex: homeTabIndex),
+    ({int homeTabIndex = 0}) =>
+        refreshUserSession(ref, homeTabIndex: homeTabIndex),
   );
 });
 
-final savedAccountsProvider = ChangeNotifierProvider<SavedAccountsNotifier>((ref) {
+final savedAccountsProvider = ChangeNotifierProvider<SavedAccountsNotifier>((
+  ref,
+) {
   final service = ref.watch(accountSwitchServiceProvider);
   return SavedAccountsNotifier(service)..reload();
 });
@@ -70,15 +75,20 @@ final listenUrlResolverProvider = Provider<ListenUrlResolver>((ref) {
   return ListenUrlResolver(ref.watch(songSearchServiceProvider));
 });
 
-final appThemeSettingsProvider = ChangeNotifierProvider<AppThemeSettings>((ref) {
+final appThemeSettingsProvider = ChangeNotifierProvider<AppThemeSettings>((
+  ref,
+) {
   return AppThemeSettings()..initialize();
 });
 
-final cardAutoplaySettingsProvider = ChangeNotifierProvider<CardAutoplaySettings>((ref) {
-  return CardAutoplaySettings()..initialize();
-});
+final cardAutoplaySettingsProvider =
+    ChangeNotifierProvider<CardAutoplaySettings>((ref) {
+      return CardAutoplaySettings()..initialize();
+    });
 
-final cardPreviewPlayerProvider = ChangeNotifierProvider<CardPreviewPlayer>((ref) {
+final cardPreviewPlayerProvider = ChangeNotifierProvider<CardPreviewPlayer>((
+  ref,
+) {
   final player = CardPreviewPlayer(ref.watch(listenUrlResolverProvider));
   ref.onDispose(() {
     player.disposePlayer();
@@ -100,7 +110,9 @@ class HomeTabIndexNotifier extends Notifier<int> {
   void setTab(int index) => state = index;
 }
 
-final homeTabIndexProvider = NotifierProvider<HomeTabIndexNotifier, int>(HomeTabIndexNotifier.new);
+final homeTabIndexProvider = NotifierProvider<HomeTabIndexNotifier, int>(
+  HomeTabIndexNotifier.new,
+);
 
 /// マイページ「タイムラインの使い方」からカード上の操作ガイドを再表示する。
 class TimelineControlsTutorialReplayNotifier extends Notifier<bool> {
@@ -117,8 +129,8 @@ class TimelineControlsTutorialReplayNotifier extends Notifier<bool> {
 
 final timelineControlsTutorialReplayProvider =
     NotifierProvider<TimelineControlsTutorialReplayNotifier, bool>(
-  TimelineControlsTutorialReplayNotifier.new,
-);
+      TimelineControlsTutorialReplayNotifier.new,
+    );
 
 /// アカウント切替時にホームタブの子ウィジェットを作り直すためのキー。
 class SessionRefreshKeyNotifier extends Notifier<int> {
@@ -129,7 +141,9 @@ class SessionRefreshKeyNotifier extends Notifier<int> {
 }
 
 final sessionRefreshKeyProvider =
-    NotifierProvider<SessionRefreshKeyNotifier, int>(SessionRefreshKeyNotifier.new);
+    NotifierProvider<SessionRefreshKeyNotifier, int>(
+      SessionRefreshKeyNotifier.new,
+    );
 
 /// ログイン・切替・ログアウトを検知してユーザー依存 UI を作り直す。
 final firebaseAuthUserProvider = StreamProvider<User?>((ref) {
@@ -140,7 +154,9 @@ final blockListProvider = ChangeNotifierProvider<BlockListModel>((ref) {
   return BlockListModel()..load();
 });
 
-final timelineProvider = ChangeNotifierProvider.autoDispose<TimelineModel>((ref) {
+/// ホームを離れて戻っても、取得済みのフィードとランダム順を維持する。
+/// 更新はタイムラインの引き下げ更新など、明示した操作でのみ行う。
+final timelineProvider = ChangeNotifierProvider<TimelineModel>((ref) {
   final blockList = ref.watch(blockListProvider);
   final timeline = TimelineModel(blockList: blockList);
   ref.listen<BlockListModel>(blockListProvider, (_, next) {
@@ -158,7 +174,9 @@ final searchProvider = ChangeNotifierProvider.autoDispose<SearchModel>((ref) {
     ..getDefaultGenres();
 });
 
-final playlistProvider = ChangeNotifierProvider.autoDispose<PlaylistModel>((ref) {
+final playlistProvider = ChangeNotifierProvider.autoDispose<PlaylistModel>((
+  ref,
+) {
   return PlaylistModel()..getPlaylists();
 });
 
@@ -174,87 +192,97 @@ final loginProvider = ChangeNotifierProvider.autoDispose<LoginModel>((ref) {
   return LoginModel();
 });
 
-final registerProvider = ChangeNotifierProvider.autoDispose<RegisterModel>((ref) {
+final registerProvider = ChangeNotifierProvider.autoDispose<RegisterModel>((
+  ref,
+) {
   return RegisterModel();
 });
 
 final registerUserDetailsProvider =
     ChangeNotifierProvider.autoDispose<RegisterUserDetailsModel>((ref) {
-  return RegisterUserDetailsModel();
-});
+      return RegisterUserDetailsModel();
+    });
 
 final resetPasswordProvider =
     ChangeNotifierProvider.autoDispose<ResetPasswordModel>((ref) {
-  return ResetPasswordModel();
-});
+      return ResetPasswordModel();
+    });
 
 final topProvider = ChangeNotifierProvider.autoDispose<TopModel>((ref) {
   return TopModel();
 });
 
-final pushTokenServiceProvider = Provider<PushTokenService>((ref) => PushTokenService());
+final pushTokenServiceProvider = Provider<PushTokenService>(
+  (ref) => PushTokenService(),
+);
 
 final notificationProvider =
     ChangeNotifierProvider.autoDispose<NotificationModel>((ref) {
-  return NotificationModel()..getToken();
-});
+      return NotificationModel()..getToken();
+    });
 
-final notificationInboxProvider = ChangeNotifierProvider<NotificationInboxModel>((ref) {
-  return NotificationInboxModel();
-});
+final notificationInboxProvider =
+    ChangeNotifierProvider<NotificationInboxModel>((ref) {
+      return NotificationInboxModel();
+    });
 
-final howToUseProvider = ChangeNotifierProvider.autoDispose<HowToUseModel>((ref) {
+final howToUseProvider = ChangeNotifierProvider.autoDispose<HowToUseModel>((
+  ref,
+) {
   return HowToUseModel()..getQuestions();
 });
 
-final postProvider =
-    ChangeNotifierProvider.autoDispose.family<PostModel, String?>((ref, defaultGenre) {
-  return PostModel(defaultGenre)
-    ..setDefaultGenre(defaultGenre)
-    ..getDefaultGenres();
-});
+final postProvider = ChangeNotifierProvider.autoDispose
+    .family<PostModel, String?>((ref, defaultGenre) {
+      return PostModel(defaultGenre)
+        ..setDefaultGenre(defaultGenre)
+        ..getDefaultGenres();
+    });
 
 typedef GenreArgs = ({String genre, String condition});
 
-final genreProvider =
-    ChangeNotifierProvider.autoDispose.family<GenreModel, GenreArgs>((ref, args) {
-  return GenreModel(args.genre, args.condition)
-    ..getGenrePosts(args.genre)
-    ..getPlayListData()
-    ..loadPosterProfile(args.genre);
-});
+final genreProvider = ChangeNotifierProvider.autoDispose
+    .family<GenreModel, GenreArgs>((ref, args) {
+      return GenreModel(args.genre, args.condition)
+        ..getGenrePosts(args.genre)
+        ..getPlayListData()
+        ..loadPosterProfile(args.genre);
+    });
 
-final unifiedSearchProvider =
-    ChangeNotifierProvider.autoDispose.family<UnifiedSearchModel, String>((ref, word) {
-  final model = UnifiedSearchModel(word, ref.read(songSearchServiceProvider));
-  model.search();
-  return model;
-});
+final unifiedSearchProvider = ChangeNotifierProvider.autoDispose
+    .family<UnifiedSearchModel, String>((ref, word) {
+      final model = UnifiedSearchModel(
+        word,
+        ref.read(songSearchServiceProvider),
+      );
+      model.search();
+      return model;
+    });
 
-final lyricsSearchProvider =
-    ChangeNotifierProvider.autoDispose.family<LyricsSearchModel, String>((ref, word) {
-  return LyricsSearchModel(word)..searchFromLyrics(word);
-});
+final lyricsSearchProvider = ChangeNotifierProvider.autoDispose
+    .family<LyricsSearchModel, String>((ref, word) {
+      return LyricsSearchModel(word)..searchFromLyrics(word);
+    });
 
-final singSearchProvider =
-    ChangeNotifierProvider.autoDispose.family<SingSearchModel, String>((ref, word) {
-  return SingSearchModel(word)..searchFromSing(word);
-});
+final singSearchProvider = ChangeNotifierProvider.autoDispose
+    .family<SingSearchModel, String>((ref, word) {
+      return SingSearchModel(word)..searchFromSing(word);
+    });
 
-final singerSearchProvider =
-    ChangeNotifierProvider.autoDispose.family<SingerSearchModel, String>((ref, word) {
-  return SingerSearchModel(word)..searchFromSinger(word);
-});
+final singerSearchProvider = ChangeNotifierProvider.autoDispose
+    .family<SingerSearchModel, String>((ref, word) {
+      return SingerSearchModel(word)..searchFromSinger(word);
+    });
 
-final genreSearchProvider =
-    ChangeNotifierProvider.autoDispose.family<GenreSearchModel, String>((ref, word) {
-  return GenreSearchModel(word)..searchFromGenre(word);
-});
+final genreSearchProvider = ChangeNotifierProvider.autoDispose
+    .family<GenreSearchModel, String>((ref, word) {
+      return GenreSearchModel(word)..searchFromGenre(word);
+    });
 
 final playlistDetailsProvider = ChangeNotifierProvider.autoDispose
     .family<PlaylistDetailsModel, String>((ref, playlistId) {
-  return PlaylistDetailsModel(playlistId)..getPlaylistDetail();
-});
+      return PlaylistDetailsModel(playlistId)..getPlaylistDetail();
+    });
 
 /// 同じ投稿のいいねボタンは件数の初期値が変わっても同じ状態を共有する。
 class FavoriteArgs {
@@ -273,22 +301,26 @@ class FavoriteArgs {
 
 final favoriteProvider = ChangeNotifierProvider.autoDispose
     .family<FavoriteModel, FavoriteArgs>((ref, args) {
-  return FavoriteModel(args.postId, args.likedCount)..checkLiked();
-});
+      return FavoriteModel(args.postId, args.likedCount)..checkLiked();
+    });
 
-final likedPostsProvider = ChangeNotifierProvider.autoDispose<LikedPostsModel>((ref) {
+final likedPostsProvider = ChangeNotifierProvider.autoDispose<LikedPostsModel>((
+  ref,
+) {
   return LikedPostsModel()..load();
 });
 
-final postDetailProvider =
-    ChangeNotifierProvider.autoDispose.family<PostDetailModel, String>((ref, id) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
-  final model = PostDetailModel(id, false)..getPost(id)..getComments(id);
-  if (uid != null) {
-    model.getUserData(uid);
-  }
-  return model;
-});
+final postDetailProvider = ChangeNotifierProvider.autoDispose
+    .family<PostDetailModel, String>((ref, id) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final model = PostDetailModel(id, false)
+        ..getPost(id)
+        ..getComments(id);
+      if (uid != null) {
+        model.getUserData(uid);
+      }
+      return model;
+    });
 
 class EditPostArgs {
   EditPostArgs({
@@ -323,28 +355,28 @@ class EditPostArgs {
 
   @override
   int get hashCode => Object.hash(
-        postId,
-        defaultText,
-        defaultSingerName,
-        defaultSingName,
-        explanation,
-        youtubeLink,
-        Object.hashAll(defaultGenreList),
-      );
+    postId,
+    defaultText,
+    defaultSingerName,
+    defaultSingName,
+    explanation,
+    youtubeLink,
+    Object.hashAll(defaultGenreList),
+  );
 }
 
 final editPostProvider = ChangeNotifierProvider.autoDispose
     .family<EditPostModel, EditPostArgs>((ref, args) {
-  return EditPostModel(
-    args.defaultText,
-    args.defaultSingerName,
-    args.defaultSingName,
-    args.defaultGenreList,
-    args.postId,
-    args.explanation,
-    args.youtubeLink,
-  )..getDefaultGenres();
-});
+      return EditPostModel(
+        args.defaultText,
+        args.defaultSingerName,
+        args.defaultSingName,
+        args.defaultGenreList,
+        args.postId,
+        args.explanation,
+        args.youtubeLink,
+      )..getDefaultGenres();
+    });
 
 class EditUserArgs {
   EditUserArgs({
@@ -376,23 +408,23 @@ class EditUserArgs {
 
   @override
   int get hashCode => Object.hash(
-        userName,
-        userIntroduction,
-        userGender,
-        userAge,
-        userImageUrl,
-        Object.hashAll(userFavorite),
-      );
+    userName,
+    userIntroduction,
+    userGender,
+    userAge,
+    userImageUrl,
+    Object.hashAll(userFavorite),
+  );
 }
 
 final editUserDetailsProvider = ChangeNotifierProvider.autoDispose
     .family<EditUserDetailsModel, EditUserArgs>((ref, args) {
-  return EditUserDetailsModel(
-    args.userName,
-    args.userIntroduction,
-    args.userGender,
-    args.userAge,
-    args.userFavorite,
-    args.userImageUrl,
-  );
-});
+      return EditUserDetailsModel(
+        args.userName,
+        args.userIntroduction,
+        args.userGender,
+        args.userAge,
+        args.userFavorite,
+        args.userImageUrl,
+      );
+    });

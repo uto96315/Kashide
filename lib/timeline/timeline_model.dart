@@ -32,8 +32,10 @@ class TimelineModel extends ChangeNotifier {
     user = FirebaseAuth.instance.currentUser;
     uid = user?.uid;
   }
+
   bool postsReady = false;
   List<Post> postsList = [];
+
   /// カード表示用。スクロールで戻れるよう、通過してもここからは消さない。
   List<Post> deckFeedPosts = [];
   final seenSwipeIds = <String>{};
@@ -50,12 +52,15 @@ class TimelineModel extends ChangeNotifier {
   var _sortPreferenceLoaded = false;
   List<String> masterGenreOptions = List<String>.from(kFallbackDefaultGenres);
   String? _serverGenreFilter;
+
   /// Firestore 複合インデックス未作成時はサーバー側ジャンル絞り込みを使わない。
   bool _serverGenreQueryDisabled = false;
+
   /// 複合インデックスが無いときは `createdAt` の第2ソートを外して再試行する。
   bool _likedSortSkipCreatedAtTiebreak = false;
   String? sortLoadError;
   String? filterLoadError;
+
   /// ジャンル1件絞り込みを Firestore ではなく端末側で行っている。
   bool filterClientGenreFallback = false;
   bool filterApplying = false;
@@ -64,7 +69,13 @@ class TimelineModel extends ChangeNotifier {
 
   List<Post> get visiblePosts {
     final eligible = postsList
-        .where((p) => shouldShowPostInFeed(p, uid, blockedPosterIds: blockList.blockedIds))
+        .where(
+          (p) => shouldShowPostInFeed(
+            p,
+            uid,
+            blockedPosterIds: blockList.blockedIds,
+          ),
+        )
         .toList();
     var result = applyTimelineFilter(eligible, filter);
     if (sortOrder == TimelineSortOrder.random) {
@@ -77,7 +88,13 @@ class TimelineModel extends ChangeNotifier {
 
   List<Post> _filteredEligiblePosts() {
     final eligible = postsList
-        .where((p) => shouldShowPostInFeed(p, uid, blockedPosterIds: blockList.blockedIds))
+        .where(
+          (p) => shouldShowPostInFeed(
+            p,
+            uid,
+            blockedPosterIds: blockList.blockedIds,
+          ),
+        )
         .toList();
     return applyTimelineFilter(eligible, filter);
   }
@@ -151,7 +168,9 @@ class TimelineModel extends ChangeNotifier {
 
   /// 絞り込み結果を端末側でいいね数ソートする必要がある（複合条件など）。
   bool get _needsClientMostLikedSort =>
-      sortOrder == TimelineSortOrder.mostLiked && filter.isActive && !filterUsesServerGenre;
+      sortOrder == TimelineSortOrder.mostLiked &&
+      filter.isActive &&
+      !filterUsesServerGenre;
 
   /// Firestore の取得順がそのまま表示順になるか（クライアント側ソート不要か）。
   bool get _usesServerSortOrder {
@@ -244,7 +263,10 @@ class TimelineModel extends ChangeNotifier {
     filterLoadError = null;
     _syncServerGenreFilter();
     await _reloadPostsFromCurrentQuery();
-    await _loadFilteredUntilVisible(filterInitialVisibleTarget, maxBatches: filterMaxScanBatches);
+    await _loadFilteredUntilVisible(
+      filterInitialVisibleTarget,
+      maxBatches: filterMaxScanBatches,
+    );
   }
 
   String _feedLoadErrorMessage(
@@ -274,7 +296,9 @@ class TimelineModel extends ChangeNotifier {
       _serverGenreFilter = null;
       return;
     }
-    _serverGenreFilter = canUseServerGenreQuery(filter) ? filter.genres.first : null;
+    _serverGenreFilter = canUseServerGenreQuery(filter)
+        ? filter.genres.first
+        : null;
   }
 
   String filterBannerText(int visibleCount) {
@@ -283,10 +307,14 @@ class TimelineModel extends ChangeNotifier {
     final suffix = filterPrefetching
         ? ' · 続きを読み込み中…'
         : hasMorePosts
-            ? ' · 下へスクロールでさらに表示'
-            : ' · ここまで全件';
+        ? ' · 下へスクロールでさらに表示'
+        : ' · ここまで全件';
     final sortLabel = sortOrder.label;
     final songArtist = filter.songArtist?.trim();
+    final songTitle = filter.songTitle?.trim();
+    if (songTitle != null && songTitle.isNotEmpty) {
+      return '$fallbackNote$visibleCount件 · 楽曲「$songTitle」 · $sortLabel$suffix';
+    }
     if (songArtist != null && songArtist.isNotEmpty) {
       return '$fallbackNote$visibleCount件 · 歌手「$songArtist」 · $sortLabel$suffix';
     }
@@ -301,20 +329,21 @@ class TimelineModel extends ChangeNotifier {
   }
 
   /// 通常タイムラインの1ページあたり件数。
-  static const postsPageSize = 10;
+  static const postsPageSize = 30;
 
   /// 絞り込み時: まず条件に合う投稿をこの件数まで揃えてから表示。
   static const filterInitialVisibleTarget = 30;
 
   /// 絞り込み時の Firestore 1リクエストあたり件数。
-  static const filterFetchBatchSize = 40;
+  static const filterFetchBatchSize = 30;
 
-  /// 絞り込み初期スキャンの上限（40×15=600投稿まで走査）。
+  /// 絞り込み初期スキャンの上限（30×15=450投稿まで走査）。
   static const filterMaxScanBatches = 15;
 
   int get _currentFetchSize {
     if (filter.isActive) return filterFetchBatchSize;
-    if (sortOrder == TimelineSortOrder.mostLiked) return filterInitialVisibleTarget;
+    if (sortOrder == TimelineSortOrder.mostLiked)
+      return filterInitialVisibleTarget;
     return postsPageSize;
   }
 
@@ -354,8 +383,11 @@ class TimelineModel extends ChangeNotifier {
         }
         return run();
       }
-      if (sortOrder == TimelineSortOrder.mostLiked && !_likedSortSkipCreatedAtTiebreak) {
-        debugPrint('Retrying likedCount sort without createdAt tiebreak index.');
+      if (sortOrder == TimelineSortOrder.mostLiked &&
+          !_likedSortSkipCreatedAtTiebreak) {
+        debugPrint(
+          'Retrying likedCount sort without createdAt tiebreak index.',
+        );
         _likedSortSkipCreatedAtTiebreak = true;
         return run();
       }
@@ -363,10 +395,14 @@ class TimelineModel extends ChangeNotifier {
     }
   }
 
-  Future<void> _loadFilteredUntilVisible(int minVisible, {required int maxBatches}) async {
+  Future<void> _loadFilteredUntilVisible(
+    int minVisible, {
+    required int maxBatches,
+  }) async {
     var batches = 0;
     while (batches < maxBatches && hasMorePosts) {
-      if (!_needsClientMostLikedSort && visiblePosts.length >= minVisible) break;
+      if (!_needsClientMostLikedSort && visiblePosts.length >= minVisible)
+        break;
       final loaded = await _fetchNextPostsPage();
       if (!loaded) break;
       batches++;
@@ -404,7 +440,10 @@ class TimelineModel extends ChangeNotifier {
   Future<bool> _fetchNextPostsPage() async {
     if (!hasMorePosts || _lastDoc == null) return false;
     try {
-      final snapshot = await _queryPostsPage(startAfter: _lastDoc, limit: _currentFetchSize);
+      final snapshot = await _queryPostsPage(
+        startAfter: _lastDoc,
+        limit: _currentFetchSize,
+      );
       final more = await _postsFromDocs(snapshot.docs);
       postsList.addAll(more);
       _extendRandomOrderForNewPosts();
@@ -429,11 +468,13 @@ class TimelineModel extends ChangeNotifier {
   }
 
   // プレイリストを取得する関数
-  Future getPlayListData()async{
+  Future getPlayListData() async {
     final doc = FirebaseFirestore.instance
-        .collection("users").doc(uid).collection("playlists");
+        .collection("users")
+        .doc(uid)
+        .collection("playlists");
     final snapshot = await doc.get();
-    playList = snapshot.docs.asMap().entries.map((entry){
+    playList = snapshot.docs.asMap().entries.map((entry) {
       return {
         "id": entry.value.id,
         "playlistName": entry.value["playlistName"],
@@ -451,32 +492,32 @@ class TimelineModel extends ChangeNotifier {
     final snapshot = await doc.get();
 
     final userInfo = await Future.wait(
-        snapshot.docs.map((doc) => getUserData(doc["posterId"])).toList());
-
-    final commentCount = await Future.wait(
-      snapshot.docs.map((doc) => getCommentCount(doc.id)).toList()
+      snapshot.docs.map((doc) => getUserData(doc["posterId"])).toList(),
     );
 
+    final commentCount = await Future.wait(
+      snapshot.docs.map((doc) => getCommentCount(doc.id)).toList(),
+    );
 
     postsList = snapshot.docs.asMap().entries.map((entry) {
       int index = entry.key;
       final doc = entry.value;
 
       return Post(
-          doc["artist"],
-          doc["singName"],
-          doc["text"],
-          doc["posterId"],
-          doc["likedCount"],
-          doc["genres"],
-          "${userInfo[index][0]}",
-          "${userInfo[index][1]}",
-          createTimeMessage(doc["createdAt"].toDate()),
-          doc.id,
-          commentCount[index],
-          doc["explanation"] ?? "",
-          doc["youtubeLink"] ?? "",
-          textSegments: lyricSegmentsFromFirestore(doc.data()),
+        doc["artist"],
+        doc["singName"],
+        doc["text"],
+        doc["posterId"],
+        doc["likedCount"],
+        doc["genres"],
+        "${userInfo[index][0]}",
+        "${userInfo[index][1]}",
+        createTimeMessage(doc["createdAt"].toDate()),
+        doc.id,
+        commentCount[index],
+        doc["explanation"] ?? "",
+        doc["youtubeLink"] ?? "",
+        textSegments: lyricSegmentsFromFirestore(doc.data()),
       );
     }).toList();
     postsList.removeWhere((post) => blockList.isBlocked(post.posterId));
@@ -485,7 +526,9 @@ class TimelineModel extends ChangeNotifier {
   }
 
   Query<Map<String, dynamic>> get _postsQuery {
-    Query<Map<String, dynamic>> query = FirebaseFirestore.instance.collection('posts');
+    Query<Map<String, dynamic>> query = FirebaseFirestore.instance.collection(
+      'posts',
+    );
 
     if (_serverGenreFilter != null) {
       query = query.where('genres', arrayContains: _serverGenreFilter!);
@@ -501,32 +544,43 @@ class TimelineModel extends ChangeNotifier {
     return query.orderBy('createdAt', descending: true);
   }
 
-  Future<List<Post>> _postsFromDocs(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) async {
+  Future<List<Post>> _postsFromDocs(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) async {
     if (docs.isEmpty) return [];
-    final userInfo = await Future.wait(docs.map((doc) => getUserData(doc["posterId"])));
-    final commentCount = await Future.wait(docs.map((doc) => getCommentCount(doc.id)));
-    return docs.asMap().entries.map((entry) {
-      final index = entry.key;
-      final doc = entry.value;
-      final created = doc["createdAt"].toDate();
-      return Post(
-        doc["artist"],
-        doc["singName"],
-        doc["text"],
-        doc["posterId"],
-        (doc["likedCount"] as num?)?.toInt() ?? 0,
-        doc["genres"],
-        "${userInfo[index][0]}",
-        "${userInfo[index][1]}",
-        createTimeMessage(created),
-        doc.id,
-        commentCount[index],
-        doc["explanation"] ?? "",
-        doc["youtubeLink"] ?? "",
-        createdAtMillis: created.millisecondsSinceEpoch,
-        textSegments: lyricSegmentsFromFirestore(doc.data()),
-      );
-    }).where((post) => !blockList.isBlocked(post.posterId)).toList();
+    final userInfo = await Future.wait(
+      docs.map((doc) => getUserData(doc["posterId"])),
+    );
+    final commentCount = await Future.wait(
+      docs.map((doc) => getCommentCount(doc.id)),
+    );
+    return docs
+        .asMap()
+        .entries
+        .map((entry) {
+          final index = entry.key;
+          final doc = entry.value;
+          final created = doc["createdAt"].toDate();
+          return Post(
+            doc["artist"],
+            doc["singName"],
+            doc["text"],
+            doc["posterId"],
+            (doc["likedCount"] as num?)?.toInt() ?? 0,
+            doc["genres"],
+            "${userInfo[index][0]}",
+            "${userInfo[index][1]}",
+            createTimeMessage(created),
+            doc.id,
+            commentCount[index],
+            doc["explanation"] ?? "",
+            doc["youtubeLink"] ?? "",
+            createdAtMillis: created.millisecondsSinceEpoch,
+            textSegments: lyricSegmentsFromFirestore(doc.data()),
+          );
+        })
+        .where((post) => !blockList.isBlocked(post.posterId))
+        .toList();
   }
 
   void removePostsByPoster(String posterId) {
@@ -565,7 +619,9 @@ class TimelineModel extends ChangeNotifier {
   }
 
   void _rebuildDeckFeed() {
-    deckFeedPosts = postsList.where(isVisibleInSwipeDeck).toList(growable: true);
+    deckFeedPosts = postsList
+        .where(isVisibleInSwipeDeck)
+        .toList(growable: true);
   }
 
   void _appendNewPostsToDeckFeed() {
@@ -605,10 +661,7 @@ class TimelineModel extends ChangeNotifier {
           .doc(userId)
           .collection('cardSkipped')
           .doc(id)
-          .set({
-        'postId': id,
-        'skippedAt': FieldValue.serverTimestamp(),
-      });
+          .set({'postId': id, 'skippedAt': FieldValue.serverTimestamp()});
     } catch (e, st) {
       // 保存失敗でもカードデッキは進めたまま（再表示しない）。次回起動で未保存なら出る可能性あり。
       debugPrint('markSwipeSeen failed: $e\n$st');
@@ -651,7 +704,11 @@ class TimelineModel extends ChangeNotifier {
       } on FirebaseException catch (e, st) {
         debugPrint('Timeline initial load failed: ${e.code} ${e.message}\n$st');
         if (sortOrder == TimelineSortOrder.mostLiked) {
-          sortLoadError = _feedLoadErrorMessage(e, forFilter: false, forLikedSort: true);
+          sortLoadError = _feedLoadErrorMessage(
+            e,
+            forFilter: false,
+            forLikedSort: true,
+          );
         }
         postsList = [];
         deckFeedPosts = [];
@@ -708,13 +765,14 @@ class TimelineModel extends ChangeNotifier {
           .doc(userId);
       if ((await whoDoc.get()).exists) return;
 
-      final likedNumber = (await FirebaseFirestore.instance
-              .collection('posts')
-              .doc(id)
-              .collection('likedUsers')
-              .get())
-          .docs
-          .length;
+      final likedNumber =
+          (await FirebaseFirestore.instance
+                  .collection('posts')
+                  .doc(id)
+                  .collection('likedUsers')
+                  .get())
+              .docs
+              .length;
       final nextCount = likedNumber + 1;
       await Future.wait([
         FirebaseFirestore.instance
@@ -722,14 +780,10 @@ class TimelineModel extends ChangeNotifier {
             .doc(userId)
             .collection('likePost')
             .doc(id)
-            .set({
-          'postId': id,
-          'likedAt': DateTime.now(),
+            .set({'postId': id, 'likedAt': DateTime.now()}),
+        FirebaseFirestore.instance.collection('posts').doc(id).update({
+          'likedCount': nextCount,
         }),
-        FirebaseFirestore.instance
-            .collection('posts')
-            .doc(id)
-            .update({'likedCount': nextCount}),
         whoDoc.set({'likedAt': DateTime.now(), 'likedUser': userId}),
       ]);
       for (final post in postsList) {
@@ -754,22 +808,22 @@ class TimelineModel extends ChangeNotifier {
     return timeAgo.format(now.subtract(difference), locale: "ja");
   }
 
-
   // コメント数の取得
-  Future getCommentCount(String id) async{
+  Future getCommentCount(String id) async {
     final doc = FirebaseFirestore.instance
-        .collection("posts").doc(id).collection("comments");
-     final snapshot = await doc.get();
-     final count = snapshot.docs.length;
+        .collection("posts")
+        .doc(id)
+        .collection("comments");
+    final snapshot = await doc.get();
+    final count = snapshot.docs.length;
 
-     return count;
+    return count;
   }
 
   // 投稿を削除する処理
   // todo: 処理後にダイアログを表示する
-  Future deletePosts(String id) async{
-    final doc = FirebaseFirestore.instance
-        .collection("posts").doc(id);
+  Future deletePosts(String id) async {
+    final doc = FirebaseFirestore.instance.collection("posts").doc(id);
 
     postsList.removeWhere((post) => post.id == id);
 
@@ -779,15 +833,10 @@ class TimelineModel extends ChangeNotifier {
 
   // 投稿を報告する処理
   // todo: 処理後にダイアログを表示する
-  Future reportPosts(String id) async{
-    final doc = FirebaseFirestore.instance
-        .collection("reportedPosts");
+  Future reportPosts(String id) async {
+    final doc = FirebaseFirestore.instance.collection("reportedPosts");
 
-    await doc.add({
-      "id": id,
-      "reportedAt": DateTime.now(),
-      "posterId": uid
-    });
+    await doc.add({"id": id, "reportedAt": DateTime.now(), "posterId": uid});
     notifyListeners();
   }
 
@@ -804,10 +853,19 @@ class TimelineModel extends ChangeNotifier {
   }
 
   // プレイリストに追加する処理
-  Future addToPlaylist(String playlistId, String artist, String songName, String youtubeLink, String postId)async{
+  Future addToPlaylist(
+    String playlistId,
+    String artist,
+    String songName,
+    String youtubeLink,
+    String postId,
+  ) async {
     final doc = FirebaseFirestore.instance
-        .collection("users").doc(uid).collection("playlists")
-        .doc(playlistId).collection("songs");
+        .collection("users")
+        .doc(uid)
+        .collection("playlists")
+        .doc(playlistId)
+        .collection("songs");
 
     try {
       await doc.add({
@@ -818,23 +876,24 @@ class TimelineModel extends ChangeNotifier {
         "addAt": DateTime.now(),
       });
       print("プレイリストに追加しました");
-    } catch(e) {
+    } catch (e) {
       print(e.toString());
     }
     notifyListeners();
   }
 
   // 新しいプレイリストの文字列
-  void setNewName( String text) {
+  void setNewName(String text) {
     newPlaylistName = text;
     notifyListeners();
   }
 
   // プレイリストを追加する
-  Future addNewPlaylist()async{
+  Future addNewPlaylist() async {
     newPlaylistName = addPlaylistController.text;
     final doc = FirebaseFirestore.instance
-        .collection("users").doc(uid)
+        .collection("users")
+        .doc(uid)
         .collection("playlists");
     await doc.add({
       "createdAt": DateTime.now(),
