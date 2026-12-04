@@ -15,13 +15,23 @@ class SearchPage extends ConsumerWidget {
 
   static const _horizontal = 20.0;
 
-  void _submitSearch(BuildContext context, SearchModel model, String raw) {
+  void _submitSearch(
+    BuildContext context,
+    WidgetRef ref,
+    SearchModel model,
+    String raw,
+  ) {
     final query = raw.trim();
     if (query.isEmpty) return;
     FocusScope.of(context).unfocus();
+    ref
+        .read(appAnalyticsProvider)
+        .logSearchSubmitted(queryLength: query.characters.length);
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => SearchResultPage(query, mainColor)),
+      MaterialPageRoute(
+        builder: (context) => SearchResultPage(query, mainColor),
+      ),
     );
     model.searchTextController.clear();
   }
@@ -41,14 +51,20 @@ class SearchPage extends ConsumerWidget {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(_horizontal, 12, _horizontal, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    _horizontal,
+                    12,
+                    _horizontal,
+                    0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _SearchField(
                         controller: model.searchTextController,
                         onChanged: model.onSearchFieldChanged,
-                        onSubmit: (text) => _submitSearch(context, model, text),
+                        onSubmit: (text) =>
+                            _submitSearch(context, ref, model, text),
                       ),
                       const SizedBox(height: 24),
                       Text(
@@ -65,7 +81,12 @@ class SearchPage extends ConsumerWidget {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(_horizontal, 0, _horizontal, 24),
+                padding: const EdgeInsets.fromLTRB(
+                  _horizontal,
+                  0,
+                  _horizontal,
+                  24,
+                ),
                 sliver: SliverGrid(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -73,21 +94,20 @@ class SearchPage extends ConsumerWidget {
                     crossAxisSpacing: 12,
                     childAspectRatio: 1.65,
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final genre = model.defaultGenresList[index];
-                      return SearchGenreTile(
-                        genre: genre,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => GenrePage(genre, 'genre')),
-                          );
-                        },
-                      );
-                    },
-                    childCount: model.defaultGenresList.length,
-                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final genre = model.defaultGenresList[index];
+                    return SearchGenreTile(
+                      genre: genre,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => GenrePage(genre, 'genre'),
+                          ),
+                        );
+                      },
+                    );
+                  }, childCount: model.defaultGenresList.length),
                 ),
               ),
             ],

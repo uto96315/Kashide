@@ -65,7 +65,10 @@ class TimelineLyricFeedCard extends ConsumerWidget {
           image: const AssetImage('images/card_other.jpg'),
           fit: BoxFit.cover,
           child: InkWell(
-            onTap: () => _openDetail(context),
+            onTap: () {
+              ref.read(appAnalyticsProvider).logLyricViewed(view: 'list');
+              _openDetail(context);
+            },
             child: Ink(
               decoration: const BoxDecoration(color: Color(0xFFF8F3EC)),
               child: ConstrainedBox(
@@ -303,8 +306,12 @@ class _TimelineFavorite extends ConsumerWidget {
       icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
       label: (model.likedCount ?? 0) > 0 ? '${model.likedCount}' : null,
       onTap: () async {
+        final adding = !liked;
         await model.doLike(postId, likedCount);
         await model.checkLiked();
+        if (model.isLiked == adding) {
+          await ref.read(appAnalyticsProvider).logLyricLiked(added: adding);
+        }
       },
     );
   }
