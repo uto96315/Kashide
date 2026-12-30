@@ -5,7 +5,7 @@
     "node": "22"
   },
   "scripts": {
-    "test": "node --test test/anonymous_switch_credentials.test.js",
+    "test": "node --test test/anonymous_switch_credentials.test.js test/daily_lyric.test.js test/notification_throttle.test.js",
     "test:rules": "firebase emulators:exec --only firestore --project demo-kashide \"node --test test/firestore.rules.test.js\""
   },
   "main": "index.js",

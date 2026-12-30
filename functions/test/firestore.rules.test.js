@@ -39,6 +39,25 @@ test('an unauthenticated user cannot create a post', async () => {
   await assertFails(setDoc(doc(db, 'posts', 'anonymous-post'), { posterId: 'alice' }));
 });
 
+test('a signed-in user can read a daily lyric but cannot write one', async () => {
+  const db = testEnv.authenticatedContext('alice').firestore();
+  await assertSucceeds(getDoc(doc(db, 'dailyLyrics', '2026-12-04')));
+  await assertFails(setDoc(doc(db, 'dailyLyrics', '2026-12-04'), {
+    postId: 'post-1',
+    enabled: true,
+  }));
+});
+
+test('the daily lyric admin can assign a dated lyric', async () => {
+  const db = testEnv.authenticatedContext('admin', {
+    email: 'yuto.mabe@gmail.com',
+  }).firestore();
+  await assertSucceeds(setDoc(doc(db, 'dailyLyrics', '2026-12-04'), {
+    postId: 'post-1',
+    enabled: true,
+  }));
+});
+
 test('clients cannot read or write anonymous switch credentials', async () => {
   const db = testEnv.authenticatedContext('alice').firestore();
   const credential = doc(db, 'anonymousSwitchCredentials', 'alice', 'devices', 'secret-hash');

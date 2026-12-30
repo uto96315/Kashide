@@ -1,31 +1,51 @@
-
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:str_gram_beta/common/default_genres.dart';
 import 'package:str_gram_beta/post/post_lyrics.dart';
 import 'package:str_gram_beta/post/post_validation.dart';
 import 'package:str_gram_beta/song/song_quote.dart';
 
+const editPostGenreLimit = 3;
+
+List<String> normalizePostGenres(Iterable<dynamic>? raw, {int? limit}) {
+  final seen = <String>{};
+  final genres = <String>[];
+  for (final item in raw ?? const []) {
+    if (item is! String) continue;
+    final genre = item.trim();
+    if (genre.isEmpty || !seen.add(genre)) continue;
+    genres.add(genre);
+    if (limit != null && genres.length >= limit) break;
+  }
+  return genres;
+}
+
 class EditPostModel extends ChangeNotifier {
   EditPostModel(
-      this.defaultLyrics,
-      this.defaultSingerName,
-      this.defaultSingName,
-      this.selectedGenreList,
-      this.postId,
-      this.defaultExplanation,
-      this.youtubeLink
-      )
-  {
+    this.defaultLyrics,
+    this.defaultSingerName,
+    this.defaultSingName,
+    List selectedGenreList,
+    this.postId,
+    this.defaultExplanation,
+    this.youtubeLink, {
+    List<String> textSegments = const [],
+  }) : selectedGenreList = normalizePostGenres(
+         selectedGenreList,
+         limit: editPostGenreLimit,
+       ),
+       lyricSegments = lyricSegmentsFromFirestore({
+         'textSegments': textSegments,
+       }) {
     postLyricsController.text = defaultLyrics ?? "";
     postSingerController.text = defaultSingerName ?? "";
     postSingNameController.text = defaultSingName ?? "";
-    selectedGenreList = selectedGenreList ?? [];
-    postId = postId;
     explanationController.text = defaultExplanation ?? "";
     youtubeLinkController.text = youtubeLink ?? "";
+    genreMaxLength = this.selectedGenreList.length < editPostGenreLimit;
+    _refreshCanPush();
   }
 
   var uid = FirebaseAuth.instance.currentUser?.uid;
@@ -42,39 +62,26 @@ class EditPostModel extends ChangeNotifier {
   String? defaultLyrics;
   String? defaultSingerName;
   String? defaultSingName;
-  List selectedGenreList = []; // 選択されているジャンルの一覧
-  List<String> defaultGenresList = [
-    "恋愛ソング",
-    "懐メロ",
-    "JPOP",
-    "男性目線",
-    "女性目線",
-    "LGBTQ",
-    "洋楽",
-    "失恋ソング",
-    "人生",
-    "ロック",
-    "ジャニーズ",
-    "元気になれる曲",
-    "R&B ソウル",
-    "アイドル",
-    "青春",
-    "勇気",
-  ];
-  bool genreMaxLength = true; // 三つ以下
-  bool canPush = true;
+  List<String> selectedGenreList;
+  List<String> defaultGenresList = [...kFallbackDefaultGenres];
+  bool genreMaxLength = true;
+  bool canPush = false;
+  bool updating = false;
   String? youtubeLink;
   List<String> lyricSegments = [];
+  bool _disposed = false;
 
-  // firestoreからジャンルを取得する
-  Future getDefaultGenres()async{
-    final doc = FirebaseFirestore.instance.collection("genres").doc("defaultGenres");
-    final snapshot = await doc.get();
-    defaultGenresList = snapshot.data()?["genres"].cast<String>();
+  Future getDefaultGenres() async {
+    final fetched = await fetchDefaultGenres();
+    if (_disposed) return;
+    defaultGenresList = [
+      ...fetched,
+      for (final genre in selectedGenreList)
+        if (!fetched.contains(genre)) genre,
+    ];
     notifyListeners();
   }
 
-  // 理由をセット
   void setExplanation(String explanationText) {
     defaultExplanation = explanationText;
     notifyListeners();
@@ -110,109 +117,129 @@ class EditPostModel extends ChangeNotifier {
     canPush = validationMessage() == null;
   }
 
-  // 歌詞をセットする処理
   void setLyrics(String text) {
     defaultLyrics = text;
+    lyricSegments = [];
     _refreshCanPush();
     notifyListeners();
   }
 
-
-  // 歌手をセットする関数
   void setSinger(String singer) {
-    if(singer.isNotEmpty) {
-      defaultSingerName = singer;
-    }
+    defaultSingerName = singer;
+    _refreshCanPush();
     notifyListeners();
   }
 
-
-  // 曲名をセットする処理
   void setSing(String sing) {
-    if(sing!.isNotEmpty) {
-      defaultSingName = sing;
-    }
+    defaultSingName = sing;
+    _refreshCanPush();
     notifyListeners();
   }
 
-  // youtubeのリンクをセット
-  void setYoutubeLink(String text){
+  void setYoutubeLink(String text) {
     youtubeLink = text;
     notifyListeners();
   }
 
-
-  // ジャンルを付与する処理
   void setGenre(String genre) {
-    print(selectedGenreList.length);
-
-    if(selectedGenreList.length >= 3) {
-      return;
+    final next = genre.trim();
+    if (next.isEmpty) return;
+    if (selectedGenreList.length >= editPostGenreLimit) return;
+    if (selectedGenreList.contains(next)) return;
+    if (!defaultGenresList.contains(next)) {
+      defaultGenresList = [...defaultGenresList, next];
     }
-    if(selectedGenreList.contains(genre)) {
-      return;
-    } else {
-      if(!defaultGenresList.contains(genre)){
-        defaultGenresList.add(genre);
-      }
-      selectedGenreList.add(genre);
-      if(selectedGenreList.length == 3) {
-        genreMaxLength = false;
-      }
-    }
-    // 一度テキストフィールド内をクリアする
+    selectedGenreList = [...selectedGenreList, next];
+    genreMaxLength = selectedGenreList.length < editPostGenreLimit;
     genreController.clear();
     notifyListeners();
   }
 
-
-  // ジャンルを削除する機能
   void deleteGenre(String genre) {
-    if(selectedGenreList.contains(genre)) {
-      selectedGenreList.remove(genre);
-    }
-    if(genreMaxLength == false) {
-      genreMaxLength = true;
-    }
-
+    if (!selectedGenreList.contains(genre)) return;
+    selectedGenreList = [
+      for (final item in selectedGenreList)
+        if (item != genre) item,
+    ];
+    genreMaxLength = selectedGenreList.length < editPostGenreLimit;
     notifyListeners();
   }
 
+  Future<void> updatePost() async {
+    if (updating) return;
+    final message = validationMessage();
+    if (message != null) {
+      throw StateError(message);
+    }
+    updating = true;
+    notifyListeners();
+    try {
+      final doc = FirebaseFirestore.instance.collection("posts").doc(postId);
+      final lyricFields = lyricFieldsForFirestore(
+        segments: lyricSegments.isNotEmpty
+            ? lyricSegments
+            : [(defaultLyrics ?? postLyricsController.text).trim()],
+        forUpdate: true,
+      );
+      await doc.update({
+        "artist": (defaultSingerName ?? postSingerController.text).trim().isEmpty
+            ? "不明"
+            : (defaultSingerName ?? postSingerController.text).trim(),
+        "genres": List<String>.from(selectedGenreList),
+        ...lyricFields,
+        "singName": (defaultSingName ?? postSingNameController.text).trim().isEmpty
+            ? "不明"
+            : (defaultSingName ?? postSingNameController.text).trim(),
+        "explanation": defaultExplanation ?? "",
+        "youtubeLink": youtubeLink ?? "",
+      });
+    } finally {
+      updating = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
 
-
-  // 投稿をアップデートする関数
-  Future updatePost() async{
-    final doc = FirebaseFirestore.instance.collection("posts").doc(postId);
-
-    final lyricFields = lyricFieldsForFirestore(
-      segments: lyricSegments.isNotEmpty
-          ? lyricSegments
-          : [(defaultLyrics ?? postLyricsController.text).trim()],
-      forUpdate: true,
-    );
-    await doc.update({
-      "artist": defaultSingerName ?? "不明",
-      "likedCount": 0,
-      "posterId": uid,
-      "genres": selectedGenreList,  // todo: ここは後から変更する
-      ...lyricFields,
-      "singName": defaultSingName ?? "不明",
-      "explanation": defaultExplanation ?? "",
-      "createdAt": DateTime.now(),
-      "youtubeLink": youtubeLink ?? "",
-    });
-
+  Future<void> pasteText(TextEditingController controller) async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (_disposed) return;
+    final text = data?.text ?? "";
+    if (data == null) {
+      notifyListeners();
+      return;
+    }
+    controller.text = text;
+    if (identical(controller, postLyricsController)) {
+      setLyrics(text);
+      return;
+    }
+    if (identical(controller, postSingerController)) {
+      setSinger(text);
+      return;
+    }
+    if (identical(controller, postSingNameController)) {
+      setSing(text);
+      return;
+    }
+    if (identical(controller, youtubeLinkController)) {
+      setYoutubeLink(text);
+      return;
+    }
+    if (identical(controller, explanationController)) {
+      setExplanation(text);
+      return;
+    }
     notifyListeners();
   }
 
-  // ペーストする関数
-  void pasteText(controller) async{
-    var data = await Clipboard.getData(Clipboard.kTextPlain);
-    controller.text = data?.text.toString() ?? "";
-    if (data != null) {
-      defaultLyrics = controller.text;
-      _refreshCanPush();
-    }
-    notifyListeners();
+  @override
+  void dispose() {
+    _disposed = true;
+    postLyricsController.dispose();
+    postSingerController.dispose();
+    postSingNameController.dispose();
+    genreController.dispose();
+    explanationController.dispose();
+    youtubeLinkController.dispose();
+    super.dispose();
   }
 }

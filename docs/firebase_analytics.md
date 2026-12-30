@@ -12,6 +12,20 @@
 
 パラメータ `source` 例: `home_create_button`, `genre_create_button`, `named_route_post`
 
+## 今日の歌詞
+
+| イベント | 意味 |
+|----------|------|
+| `daily_lyric_viewed` | 今日の歌詞の全画面で歌詞を表示した |
+
+パラメータ: `daily_lyric_id`（`YYYY-MM-DD`）、`source`（`app_open` / `history` / `notification`）。
+
+| イベント | 意味 |
+|----------|------|
+| `daily_lyric_notification_opened` | 今日の歌詞の通知をタップして開いた |
+
+通知のタップと、外部SNSへのシェア完了は別イベントにする。
+
 ## Firebase コンソールでの見方
 
 1. [Analytics](https://console.firebase.google.com/) → プロジェクト `strgram-beta`

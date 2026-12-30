@@ -25,11 +25,13 @@ class ScreenTop extends StatelessWidget {
   const ScreenTop({
     super.key,
     this.title,
+    this.leading,
     this.trailing,
     this.showBack,
   });
 
   final String? title;
+  final Widget? leading;
   final Widget? trailing;
   final bool? showBack;
 
@@ -60,7 +62,12 @@ class ScreenTop extends StatelessWidget {
               ),
             Row(
               children: [
-                if (back) const AppBackButton() else const SizedBox(width: 16),
+                if (leading != null)
+                  leading!
+                else if (back)
+                  const AppBackButton()
+                else
+                  const SizedBox(width: 16),
                 const Spacer(),
                 if (trailing != null) trailing!,
               ],

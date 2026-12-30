@@ -9,23 +9,16 @@ import 'package:str_gram_beta/timeline/timeline_view_tutorial_cue.dart';
 
 class TimelineControlsTutorial {
   static const _steps = <_TutorialStep>[
-    _TutorialStep(
-      '上下にスクロール',
-      '上にスワイプして次の歌詞へ。いいねは右のハートから。',
-    ),
-    _TutorialStep('曲を自動で再生', 'カードを見ていると、曲が自動で流れます。'),
-    _TutorialStep('並び順を変える', '新着順か、いいねが多い順を選べます。'),
-    _TutorialStep('見たい投稿を探す', 'ジャンルなどで絞って、投稿を探せます。'),
-    _TutorialStep(
-      '表示を切り替える',
-      '右上の切替で、スワイプのカードと縦の一覧を行き来できます。',
-    ),
+    _TutorialStep('上下にスクロール', '上にスワイプして次の歌詞へ。いいねは右のハートから。'),
+    _TutorialStep('表示を切り替える', '右上の切替で、スワイプのカードと縦の一覧を行き来できます。'),
+    _TutorialStep('メニューを出す', '下の引き出しでタブと投稿ボタンが出ます。次の歌詞へ進むと、また隠れます。'),
   ];
 
-  static const _viewStepIndex = 4;
+  static const _viewStepIndex = 1;
+  static const _menuStepIndex = 2;
 
   static String _key(String? uid) =>
-      'timeline_controls_tutorial_v3_${uid ?? 'local'}';
+      'timeline_controls_tutorial_v4_${uid ?? 'local'}';
 
   static Future<void> showIfNeeded(
     BuildContext context, {
@@ -82,6 +75,7 @@ class TimelineControlsTutorial {
       builder: (_) => Positioned.fill(
         child: _TutorialOverlay(
           steps: _steps,
+          targets: targets,
           targetRects: overlayRects,
           overlaySize: overlaySize,
           swipeCue: swipeCue,
@@ -116,6 +110,7 @@ class _TutorialStep {
 class _TutorialOverlay extends StatefulWidget {
   const _TutorialOverlay({
     required this.steps,
+    required this.targets,
     required this.targetRects,
     required this.overlaySize,
     required this.swipeCue,
@@ -124,6 +119,7 @@ class _TutorialOverlay extends StatefulWidget {
   });
 
   final List<_TutorialStep> steps;
+  final List<GlobalKey> targets;
   final List<Rect> targetRects;
   final Size overlaySize;
   final SwipeDeckTutorialCue? swipeCue;
@@ -145,6 +141,7 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
     duration: const Duration(milliseconds: 2800),
   );
   var _step = 0;
+  late List<Rect> _targetRects = widget.targetRects;
 
   @override
   void initState() {
@@ -152,6 +149,25 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
     _swipeDemo.addListener(_syncSwipeCue);
     _viewDemo.addListener(_syncViewCue);
     _applyStepAnimations();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _remeasureTargets());
+  }
+
+  void _remeasureTargets() {
+    if (!mounted) return;
+    final overlayBox = context.findRenderObject();
+    if (overlayBox is! RenderBox || !overlayBox.hasSize) return;
+    final overlayOrigin = overlayBox.localToGlobal(Offset.zero);
+    final next = <Rect>[];
+    for (final target in widget.targets) {
+      final renderObject = target.currentContext?.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) return;
+      next.add(
+        (renderObject.localToGlobal(Offset.zero) & renderObject.size).shift(
+          -overlayOrigin,
+        ),
+      );
+    }
+    setState(() => _targetRects = next);
   }
 
   @override
@@ -195,7 +211,8 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
   }
 
   void _syncViewCue() {
-    if (widget.viewCue == null || _step != TimelineControlsTutorial._viewStepIndex) {
+    if (widget.viewCue == null ||
+        _step != TimelineControlsTutorial._viewStepIndex) {
       return;
     }
     widget.viewCue!.previewDeck(_tutorialDeckPreview(_viewDemo.value));
@@ -214,12 +231,7 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
   }
 
   Rect _spotlightRect() {
-    final base = widget.targetRects[_step].inflate(8);
-    if (_step != TimelineControlsTutorial._viewStepIndex) return base;
-    final toggle = widget.targetRects[TimelineControlsTutorial._viewStepIndex];
-    final top = toggle.top - 4;
-    final bottom = widget.overlaySize.height - 200;
-    return Rect.fromLTRB(12, top, widget.overlaySize.width - 12, bottom);
+    return _targetRects[_step].inflate(8);
   }
 
   /// 上方向へ少しスライドして戻るデモ（実カードに反映）。
@@ -252,9 +264,12 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
               ),
             ),
             Align(
-              alignment: Alignment.bottomCenter,
+              alignment: _step == TimelineControlsTutorial._menuStepIndex
+                  ? Alignment.topCenter
+                  : Alignment.bottomCenter,
               child: SafeArea(
-                top: false,
+                top: _step == TimelineControlsTutorial._menuStepIndex,
+                bottom: _step != TimelineControlsTutorial._menuStepIndex,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
                   child: SizedBox(
@@ -353,6 +368,10 @@ class _TutorialOverlayState extends State<_TutorialOverlay>
     }
     setState(() => _step++);
     _applyStepAnimations();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _remeasureTargets();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _remeasureTargets());
+    });
   }
 }
 

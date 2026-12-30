@@ -20,7 +20,7 @@ class EditPostPage extends ConsumerWidget {
       this.defaultGenreList,
       this.explanation,
       this.youtubeLink,
-      {super.key});
+      {super.key, this.textSegments = const []});
 
   final String postId;
   final String explanation;
@@ -29,6 +29,7 @@ class EditPostPage extends ConsumerWidget {
   final String defaultSingName;
   final String youtubeLink;
   final List defaultGenreList;
+  final List<String> textSegments;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +41,7 @@ class EditPostPage extends ConsumerWidget {
       defaultGenreList: defaultGenreList,
       explanation: explanation,
       youtubeLink: youtubeLink,
+      textSegments: textSegments,
     )));
     return Scaffold(
         backgroundColor: kashideFormScaffoldBackground(context),
@@ -47,10 +49,18 @@ class EditPostPage extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
             child: PrimaryButton(
-              label: '編集完了',
-              onPressed: model.canPush
+              label: model.updating ? '更新しています…' : '編集完了',
+              onPressed: model.canPush && !model.updating
                   ? () async {
-                      await model.updatePost();
+                      try {
+                        await model.updatePost();
+                      } catch (_) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('更新できませんでした。もう一度お試しください。')),
+                        );
+                        return;
+                      }
                       if (!context.mounted) return;
                       await ref.read(timelineProvider).getFirstPostData();
                       ref.invalidate(myPageProvider);
@@ -190,7 +200,9 @@ class EditPostPage extends ConsumerWidget {
                       decoration: InputDecoration(
                         labelText: "Youtubeリンク",
                         suffixIcon: IconButton(
-                          onPressed: () {},
+                          onPressed: () {
+                            model.pasteText(model.youtubeLinkController);
+                          },
                           icon: Icon(Icons.paste, color: kashideSecondaryText(context)),
                         ),
                       ),
@@ -281,19 +293,44 @@ class EditPostPage extends ConsumerWidget {
                   // ジャンル追加欄
                   SizedBox(
                     width: MediaQuery.of(context).size.width*0.8,
-                    child: TextFormField(
-                      controller: model.genreController,
-                      enabled: model.genreMaxLength,
-                      maxLength: 15,
-                      style: kashideInputTextStyle(context),
-                      cursorColor: mainColor,
-                      decoration: const InputDecoration(
-                        labelText: "ジャンルを追加する",
-                        hintText: "エンターを押すことで追加できます",
-                      ),
-                      onFieldSubmitted: (text) {
-                        model.setGenre(text);
-                      },
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: model.genreController,
+                            enabled: model.genreMaxLength,
+                            maxLength: 15,
+                            textInputAction: TextInputAction.done,
+                            style: kashideInputTextStyle(context),
+                            cursorColor: mainColor,
+                            decoration: const InputDecoration(
+                              labelText: "ジャンルを追加する",
+                              hintText: "追加を押すか、完了で追加できます",
+                            ),
+                            onFieldSubmitted: (text) {
+                              model.setGenre(text);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.tonalIcon(
+                          onPressed: model.genreMaxLength
+                              ? () => model.setGenre(model.genreController.text)
+                              : null,
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('追加'),
+                          style: FilledButton.styleFrom(
+                            foregroundColor: mainColor,
+                            backgroundColor: kashideChipSelectedFill(context),
+                            minimumSize: const Size(76, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 15),

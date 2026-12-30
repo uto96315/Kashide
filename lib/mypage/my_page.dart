@@ -297,6 +297,7 @@ class _MyPageState extends ConsumerState<MyPage> {
                                 post.genres,
                                 post.explanation,
                                 post.youtubeLink,
+                                textSegments: post.textSegments,
                               ),
                             ),
                           );

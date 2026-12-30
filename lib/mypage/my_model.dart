@@ -15,6 +15,18 @@ import 'dart:io';
 
 
 class MyModel extends ChangeNotifier {
+  var _disposed = false;
+
+  void _notify() {
+    if (_disposed) return;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   var user = FirebaseAuth.instance.currentUser;
   var uid = FirebaseAuth.instance.currentUser?.uid;
@@ -61,7 +73,7 @@ class MyModel extends ChangeNotifier {
 
   void loadSessionData() {
     clearSessionCaches();
-    notifyListeners();
+    _notify();
     unawaited(getUserData());
     unawaited(getUserPosts());
     unawaited(loadLikedCount());
@@ -89,14 +101,14 @@ class MyModel extends ChangeNotifier {
     userFavorite = data?["favorite"];
     userImageURL = data?["iconUrl"];
 
-    notifyListeners();
+    _notify();
   }
 
 
   //　ログアウトさせる処理
   Future logOut() async{
     await FirebaseAuth.instance.signOut();
-    notifyListeners();
+    _notify();
   }
 
   // バージョンを取得する関数
@@ -120,7 +132,7 @@ class MyModel extends ChangeNotifier {
     if (loadUid == null) {
       likedPostsCount = 0;
       likedCountReady = true;
-      notifyListeners();
+      _notify();
       return;
     }
     final snap = await FirebaseFirestore.instance
@@ -131,7 +143,7 @@ class MyModel extends ChangeNotifier {
     if (!_sessionStillActive(loadUid)) return;
     likedPostsCount = snap.docs.length;
     likedCountReady = true;
-    notifyListeners();
+    _notify();
   }
 
   // ユーザーの投稿を取得する処理
@@ -142,7 +154,7 @@ class MyModel extends ChangeNotifier {
     if (loadUid == null) {
       userPostsList = [];
       postsReady = true;
-      notifyListeners();
+      _notify();
       return;
     }
     final doc = FirebaseFirestore
@@ -177,7 +189,7 @@ class MyModel extends ChangeNotifier {
         );
     }).toList();
     postsReady = true;
-    notifyListeners();
+    _notify();
   }
 
   // 投稿時間から〜分前に変換する
@@ -207,7 +219,7 @@ class MyModel extends ChangeNotifier {
     await doc.delete();
 
     await getUserPosts();
-    notifyListeners();
+    _notify();
   }
 
   // 投稿を報告する処理
@@ -221,7 +233,7 @@ class MyModel extends ChangeNotifier {
       "reportedAt": DateTime.now(),
       "posterId": uid
     });
-    notifyListeners();
+    _notify();
   }
 
   // レビューを促す処理
@@ -232,6 +244,6 @@ class MyModel extends ChangeNotifier {
         review.requestReview();
       }
     });
-    notifyListeners();
+    _notify();
   }
 }

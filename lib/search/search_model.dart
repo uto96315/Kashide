@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
+import 'package:str_gram_beta/search/search_history.dart';
 
 
 
@@ -21,6 +22,7 @@ class SearchModel extends ChangeNotifier {
    // 変数関係
    String? searchText; // 検索されたワード
    String? userName;
+   List<String> searchHistory = [];
    List<String> defaultGenresList = [
       "恋愛ソング",
       "懐メロ",
@@ -56,6 +58,27 @@ class SearchModel extends ChangeNotifier {
 
    void onSearchFieldChanged(String text) {
       searchText = text.isEmpty ? null : text;
+      notifyListeners();
+   }
+
+   Future<void> loadSearchHistory() async {
+      searchHistory = await SearchHistory.load();
+      notifyListeners();
+   }
+
+   Future<void> rememberSearch(String raw) async {
+      searchHistory = await SearchHistory.add(raw);
+      notifyListeners();
+   }
+
+   Future<void> removeSearchHistory(String raw) async {
+      searchHistory = await SearchHistory.remove(raw);
+      notifyListeners();
+   }
+
+   Future<void> clearSearchHistory() async {
+      await SearchHistory.clear();
+      searchHistory = [];
       notifyListeners();
    }
 
