@@ -18,6 +18,11 @@ class TimelineLyricFeedCard extends ConsumerWidget {
     this.onFilterSong,
     this.onFilterArtist,
     this.isPlaying = false,
+    this.selecting = false,
+    this.selected = false,
+    this.onLongPress,
+    this.onToggleSelect,
+    this.shareButtonKey,
   });
 
   static const _addToPlaylistValue = '__add_to_playlist__';
@@ -31,6 +36,11 @@ class TimelineLyricFeedCard extends ConsumerWidget {
   final VoidCallback? onFilterSong;
   final VoidCallback? onFilterArtist;
   final bool isPlaying;
+  final bool selecting;
+  final bool selected;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onToggleSelect;
+  final Key? shareButtonKey;
 
   void _openDetail(BuildContext context) {
     Navigator.push<void>(
@@ -57,156 +67,195 @@ class TimelineLyricFeedCard extends ConsumerWidget {
         .map((genre) => '#${genre.trim()}')
         .join('  ·  ');
 
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Material(
-        color: const Color(0xFFF8F3EC),
-        child: Ink.image(
-          image: const AssetImage('images/card_other.jpg'),
-          fit: BoxFit.cover,
-          child: InkWell(
-            onTap: () => _openDetail(context),
-            child: Ink(
-              decoration: const BoxDecoration(color: Color(0xFFF8F3EC)),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 0),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: const Color(0xFFF8F3EC),
+          child: Ink.image(
+            image: const AssetImage('images/card_other.jpg'),
+            fit: BoxFit.cover,
+            child: InkWell(
+              onTap: selecting ? onToggleSelect : () => _openDetail(context),
+              onLongPress: onLongPress,
+              child: Ink(
+                color: selected
+                    ? const Color(0xFFFFF1F5)
+                    : const Color(0xFFF8F3EC),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 0),
+                  child: Stack(
                     children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.graphic_eq_rounded,
-                            color: Color(0xFFE58BA7),
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Row(
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          24,
+                          28,
+                          selecting ? 52 : 24,
+                          selecting ? 22 : 26,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Flexible(
-                                  child: GestureDetector(
-                                    onTap: onFilterSong,
-                                    behavior: HitTestBehavior.opaque,
-                                    child: Text(
-                                      post.singName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: foreground,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
+                                const Icon(
+                                  Icons.graphic_eq_rounded,
+                                  color: Color(0xFFE58BA7),
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: GestureDetector(
+                                          onTap: selecting
+                                              ? onToggleSelect
+                                              : onFilterSong,
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Text(
+                                            post.singName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: foreground,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      const Text(
+                                        ' – ',
+                                        style: TextStyle(
+                                          color: muted,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      Flexible(
+                                        child: GestureDetector(
+                                          onTap: selecting
+                                              ? onToggleSelect
+                                              : onFilterArtist,
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Text(
+                                            post.artist,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: muted,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const Text(
-                                  ' – ',
-                                  style: TextStyle(color: muted, fontSize: 13),
-                                ),
-                                Flexible(
-                                  child: GestureDetector(
-                                    onTap: onFilterArtist,
-                                    behavior: HitTestBehavior.opaque,
-                                    child: Text(
-                                      post.artist,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: muted,
-                                        fontSize: 13,
-                                      ),
+                                if (!selecting)
+                                  PopupMenuButton<String>(
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(
+                                      Icons.more_horiz_rounded,
+                                      color: muted,
+                                      size: 20,
                                     ),
+                                    onSelected: (value) async {
+                                      if (value == _addToPlaylistValue) {
+                                        onPlaylist?.call();
+                                      } else {
+                                        await onMenu(value);
+                                      }
+                                    },
+                                    itemBuilder: (_) => [
+                                      if (onPlaylist != null)
+                                        const PopupMenuItem(
+                                          value: _addToPlaylistValue,
+                                          child: Text('プレイリストに追加'),
+                                        ),
+                                      ...menuItems,
+                                    ],
                                   ),
-                                ),
                               ],
                             ),
-                          ),
-                          PopupMenuButton<String>(
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(
-                              Icons.more_horiz_rounded,
-                              color: muted,
-                              size: 20,
-                            ),
-                            onSelected: (value) async {
-                              if (value == _addToPlaylistValue) {
-                                onPlaylist?.call();
-                              } else {
-                                await onMenu(value);
-                              }
-                            },
-                            itemBuilder: (_) => [
-                              if (onPlaylist != null)
-                                const PopupMenuItem(
-                                  value: _addToPlaylistValue,
-                                  child: Text('プレイリストに追加'),
-                                ),
-                              ...menuItems,
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      PostLyricsText.fromPost(
-                        post,
-                        textAlign: TextAlign.left,
-                        style: const TextStyle(
-                          fontFamily: 'serif',
-                          fontFamilyFallback: [
-                            'Noto Serif JP',
-                            'Hiragino Mincho ProN',
-                            'Yu Mincho',
-                          ],
-                          fontSize: 20,
-                          height: 1.62,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.2,
-                          color: foreground,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              genreLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            const SizedBox(height: 24),
+                            PostLyricsText.fromPost(
+                              post,
+                              textAlign: TextAlign.left,
                               style: const TextStyle(
-                                color: Color(0xFFB56D86),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
+                                fontFamily: 'serif',
+                                fontFamilyFallback: [
+                                  'Noto Serif JP',
+                                  'Hiragino Mincho ProN',
+                                  'Yu Mincho',
+                                ],
+                                fontSize: 20,
+                                height: 1.8,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: 0.2,
+                                color: foreground,
                               ),
                             ),
-                          ),
-                          _TimelineAction(
-                            icon: Icons.playlist_add_rounded,
-                            onTap: onPlaylist ?? () {},
-                          ),
-                          _TimelineAction(
-                            icon: Icons.ios_share_rounded,
-                            onTap: onShare ?? () {},
-                          ),
-                          _TimelineAction(
-                            icon: Icons.chat_bubble_outline_rounded,
-                            label: post.commentCount > 0
-                                ? '${post.commentCount}'
-                                : null,
-                            onTap: () => _openComments(context),
-                          ),
-                          _TimelineFavorite(
-                            postId: post.id,
-                            likedCount: post.likedCount,
-                          ),
-                          _TimelinePlayButton(
-                            isPlaying: isPlaying,
-                            onTap: onPlay == null ? null : () => onPlay!(post),
-                          ),
-                        ],
+                            const SizedBox(height: 22),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    genreLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFFB56D86),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (!selecting) ...[
+                                  _TimelineAction(
+                                    icon: Icons.playlist_add_rounded,
+                                    onTap: onPlaylist ?? () {},
+                                  ),
+                                  _TimelineAction(
+                                    key: shareButtonKey,
+                                    icon: Icons.ios_share_rounded,
+                                    onTap: onShare ?? () {},
+                                  ),
+                                  _TimelineAction(
+                                    icon: Icons.chat_bubble_outline_rounded,
+                                    label: post.commentCount > 0
+                                        ? '${post.commentCount}'
+                                        : null,
+                                    onTap: () => _openComments(context),
+                                  ),
+                                  _TimelineFavorite(
+                                    postId: post.id,
+                                    likedCount: post.likedCount,
+                                  ),
+                                  _TimelinePlayButton(
+                                    isPlaying: isPlaying,
+                                    onTap: onPlay == null
+                                        ? null
+                                        : () => onPlay!(post),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
+                      if (selecting)
+                        Positioned(
+                          top: 18,
+                          right: 16,
+                          child: Icon(
+                            selected
+                                ? Icons.check_circle_rounded
+                                : Icons.circle_outlined,
+                            color: selected ? const Color(0xFFE58BA7) : muted,
+                            size: 26,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -214,7 +263,12 @@ class TimelineLyricFeedCard extends ConsumerWidget {
             ),
           ),
         ),
-      ),
+        const SizedBox(
+          height: 1,
+          width: double.infinity,
+          child: ColoredBox(color: Color(0xFFD8CBBE)),
+        ),
+      ],
     );
   }
 }
@@ -253,7 +307,12 @@ class _TimelinePlayButton extends StatelessWidget {
 }
 
 class _TimelineAction extends StatelessWidget {
-  const _TimelineAction({required this.icon, required this.onTap, this.label});
+  const _TimelineAction({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.label,
+  });
 
   final IconData icon;
   final String? label;

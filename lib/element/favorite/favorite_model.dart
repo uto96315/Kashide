@@ -14,6 +14,18 @@ class FavoriteModel extends ChangeNotifier {
   int? likedCount;
   int? likedNumber;
   var _busy = false;
+  var _disposed = false;
+
+  void _notifyIfAlive() {
+    if (_disposed) return;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   // ユーザーが既にその投稿に対していいねしているのか判定する処理
   Future checkLiked() async {
@@ -30,7 +42,7 @@ class FavoriteModel extends ChangeNotifier {
     } else {
       isLiked = false;
     }
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   // いいね処理
@@ -43,17 +55,25 @@ class FavoriteModel extends ChangeNotifier {
         await removeLike(id);
         likedCount = await getLikedCount(id);
         isLiked = false;
-        notifyListeners();
+        _notifyIfAlive();
         return;
       }
 
-      final likePost = FirebaseFirestore.instance.collection("users").doc(uid).collection("likePost").doc(id);
+      final likePost = FirebaseFirestore.instance
+          .collection("users")
+          .doc(uid)
+          .collection("likePost")
+          .doc(id);
       final postDoc = FirebaseFirestore.instance.collection("posts").doc(id);
-      final whoDoc = FirebaseFirestore.instance.collection("posts").doc(id).collection("likedUsers").doc(uid);
+      final whoDoc = FirebaseFirestore.instance
+          .collection("posts")
+          .doc(id)
+          .collection("likedUsers")
+          .doc(uid);
       if ((await whoDoc.get()).exists) {
         isLiked = true;
         likedCount = await getLikedCount(id);
-        notifyListeners();
+        _notifyIfAlive();
         return;
       }
 
@@ -65,46 +85,45 @@ class FavoriteModel extends ChangeNotifier {
       ]);
       isLiked = true;
       likedCount = await getLikedCount(id);
-      notifyListeners();
+      _notifyIfAlive();
     } finally {
       _busy = false;
     }
   }
 
-
-
-
   // いいねを外す処理
- Future removeLike(String id) async{
-   final uid = _uid;
-   if (uid == null) return;
-   final likePost = FirebaseFirestore.instance
-       .collection("users")
-       .doc(uid)
-       .collection("likePost")
-       .doc(id);
-   final postDoc = FirebaseFirestore.instance.collection("posts").doc(id);
-   final whoDoc = FirebaseFirestore.instance
-       .collection("posts")
-       .doc(id)
-       .collection("likedUsers")
-       .doc(uid);
+  Future removeLike(String id) async {
+    final uid = _uid;
+    if (uid == null) return;
+    final likePost = FirebaseFirestore.instance
+        .collection("users")
+        .doc(uid)
+        .collection("likePost")
+        .doc(id);
+    final postDoc = FirebaseFirestore.instance.collection("posts").doc(id);
+    final whoDoc = FirebaseFirestore.instance
+        .collection("posts")
+        .doc(id)
+        .collection("likedUsers")
+        .doc(uid);
 
-   likedNumber = await getLikedCount(id);
+    likedNumber = await getLikedCount(id);
 
-   await Future.wait([
-     likePost.delete(),
-     // 投稿にいいねを反映する
-     postDoc.update({"likedCount": likedNumber! - 1}),
-     // 誰がいいねしたのかを反映する
-     whoDoc.delete(),
-   ]);
- }
+    await Future.wait([
+      likePost.delete(),
+      // 投稿にいいねを反映する
+      postDoc.update({"likedCount": likedNumber! - 1}),
+      // 誰がいいねしたのかを反映する
+      whoDoc.delete(),
+    ]);
+  }
 
-
- // いいね数を取得する処理
-  Future getLikedCount(String id) async{
-    final doc = FirebaseFirestore.instance.collection("posts").doc(id).collection("likedUsers");
+  // いいね数を取得する処理
+  Future getLikedCount(String id) async {
+    final doc = FirebaseFirestore.instance
+        .collection("posts")
+        .doc(id)
+        .collection("likedUsers");
     final data = await doc.get();
     final newLikedCount = data.docs.length;
 
@@ -114,6 +133,6 @@ class FavoriteModel extends ChangeNotifier {
   // いいね数を反映する処理
   void reflectLikedCount(int propsLikedCount) {
     likedNumber = propsLikedCount;
-    notifyListeners();
+    _notifyIfAlive();
   }
 }

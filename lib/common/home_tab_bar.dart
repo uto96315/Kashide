@@ -32,6 +32,12 @@ class HomeTabBar extends StatelessWidget {
   static const _circleSize = 48.0;
   static const _postSize = 52.0;
   static const _barHeight = 56.0;
+  static const _postOverflow = 10.0;
+
+  /// カードの上に重ねたとき、曲が隠れないように空ける高さ。
+  static double overlayExtent(BuildContext context) {
+    return MediaQuery.paddingOf(context).bottom + _barHeight + _postOverflow;
+  }
 
   /// タブ index (0..3) → 画面上のスロット (0,1,3,4)。2 は投稿用。
   static int _slotForTab(int tabIndex) =>
@@ -142,7 +148,7 @@ class _CenterPostButton extends StatelessWidget {
       child: Align(
         alignment: Alignment.topCenter,
         child: Transform.translate(
-          offset: const Offset(0, -10),
+          offset: const Offset(0, -HomeTabBar._postOverflow),
           child: Material(
             color: Colors.transparent,
             elevation: 6,

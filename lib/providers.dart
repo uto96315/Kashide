@@ -33,6 +33,8 @@ import 'searchResult/singerSearch/singer_result_model.dart';
 import 'song/listen_url_resolver.dart';
 import 'song/song_search_service.dart';
 import 'analytics/app_analytics.dart';
+import 'dailyLyric/daily_lyric_model.dart';
+import 'dailyLyric/daily_lyric_repository.dart';
 import 'audio/card_preview_player.dart';
 import 'settings/app_theme_settings.dart';
 import 'settings/card_autoplay_settings.dart';
@@ -46,6 +48,50 @@ import 'auth/user_session_refresh.dart';
 import 'auth/saved_accounts_store.dart';
 
 final appAnalyticsProvider = Provider<AppAnalytics>((ref) => AppAnalytics());
+
+final dailyLyricTodayProvider = ChangeNotifierProvider<DailyLyricController>((
+  ref,
+) {
+  final controller = DailyLyricController(
+    DailyLyricRepository(),
+    resolveToday: true,
+  );
+  controller.load();
+  return controller;
+});
+
+class DailyLyricLaunch {
+  const DailyLyricLaunch({required this.ready, this.openedDateId});
+
+  final bool ready;
+  final String? openedDateId;
+}
+
+class DailyLyricLaunchNotifier extends Notifier<DailyLyricLaunch> {
+  @override
+  DailyLyricLaunch build() => const DailyLyricLaunch(ready: false);
+
+  void markReady() => state = const DailyLyricLaunch(ready: true);
+
+  void openedFromNotification(String dateId) {
+    state = DailyLyricLaunch(ready: true, openedDateId: dateId);
+  }
+}
+
+final dailyLyricLaunchProvider =
+    NotifierProvider<DailyLyricLaunchNotifier, DailyLyricLaunch>(
+      DailyLyricLaunchNotifier.new,
+    );
+
+final dailyLyricProvider = ChangeNotifierProvider.autoDispose
+    .family<DailyLyricController, String>((ref, dateId) {
+      final controller = DailyLyricController(
+        DailyLyricRepository(),
+        fixedDateId: dateId,
+      );
+      controller.load();
+      return controller;
+    });
 
 final savedAccountsStoreProvider = Provider<SavedAccountsStore>(
   (ref) => SavedAccountsStore(),
@@ -114,6 +160,50 @@ final homeTabIndexProvider = NotifierProvider<HomeTabIndexNotifier, int>(
   HomeTabIndexNotifier.new,
 );
 
+/// カード表示中のヘッダー／ボトムタブの出し入れ。
+class HomeChromeState {
+  const HomeChromeState({
+    this.timelineDeck = false,
+    this.deckTabRevealed = false,
+  });
+
+  final bool timelineDeck;
+  final bool deckTabRevealed;
+
+  bool get hideBottomTab => timelineDeck && !deckTabRevealed;
+  bool get overlayBottomTab => timelineDeck && deckTabRevealed;
+}
+
+class HomeChromeNotifier extends Notifier<HomeChromeState> {
+  @override
+  HomeChromeState build() => const HomeChromeState();
+
+  void setTimelineDeck(bool deck) {
+    if (state.timelineDeck == deck) {
+      if (!deck && state.deckTabRevealed) {
+        state = const HomeChromeState();
+      }
+      return;
+    }
+    state = HomeChromeState(timelineDeck: deck);
+  }
+
+  void revealDeckTab() {
+    if (!state.timelineDeck || state.deckTabRevealed) return;
+    state = const HomeChromeState(timelineDeck: true, deckTabRevealed: true);
+  }
+
+  void hideDeckTab() {
+    if (!state.deckTabRevealed) return;
+    state = HomeChromeState(timelineDeck: state.timelineDeck);
+  }
+}
+
+final homeChromeProvider =
+    NotifierProvider<HomeChromeNotifier, HomeChromeState>(
+      HomeChromeNotifier.new,
+    );
+
 /// マイページ「タイムラインの使い方」からカード上の操作ガイドを再表示する。
 class TimelineControlsTutorialReplayNotifier extends Notifier<bool> {
   @override
@@ -171,7 +261,8 @@ final timelineProvider = ChangeNotifierProvider<TimelineModel>((ref) {
 final searchProvider = ChangeNotifierProvider.autoDispose<SearchModel>((ref) {
   return SearchModel()
     ..getUserData()
-    ..getDefaultGenres();
+    ..getDefaultGenres()
+    ..loadSearchHistory();
 });
 
 final playlistProvider = ChangeNotifierProvider.autoDispose<PlaylistModel>((
@@ -328,10 +419,16 @@ class EditPostArgs {
     required this.defaultText,
     required this.defaultSingerName,
     required this.defaultSingName,
-    required this.defaultGenreList,
+    required List defaultGenreList,
     required this.explanation,
     required this.youtubeLink,
-  });
+    List<String> textSegments = const [],
+  }) : defaultGenreList = List<dynamic>.unmodifiable(
+         List<dynamic>.from(defaultGenreList),
+       ),
+       textSegments = List<String>.unmodifiable(
+         List<String>.from(textSegments),
+       );
 
   final String postId;
   final String defaultText;
@@ -340,6 +437,7 @@ class EditPostArgs {
   final List defaultGenreList;
   final String explanation;
   final String youtubeLink;
+  final List<String> textSegments;
 
   @override
   bool operator ==(Object other) {
@@ -350,7 +448,8 @@ class EditPostArgs {
         other.defaultSingName == defaultSingName &&
         other.explanation == explanation &&
         other.youtubeLink == youtubeLink &&
-        listEquals(other.defaultGenreList, defaultGenreList);
+        listEquals(other.defaultGenreList, defaultGenreList) &&
+        listEquals(other.textSegments, textSegments);
   }
 
   @override
@@ -362,6 +461,7 @@ class EditPostArgs {
     explanation,
     youtubeLink,
     Object.hashAll(defaultGenreList),
+    Object.hashAll(textSegments),
   );
 }
 
@@ -375,6 +475,7 @@ final editPostProvider = ChangeNotifierProvider.autoDispose
         args.postId,
         args.explanation,
         args.youtubeLink,
+        textSegments: args.textSegments,
       )..getDefaultGenres();
     });
 

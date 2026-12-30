@@ -5,6 +5,12 @@ const {
   assertAnonymousSwitchRequest,
   hashSecret,
 } = require('./anonymous_switch_credentials');
+const { publishDailyLyric } = require('./daily_lyric');
+const {
+  LIKE_NOTIFICATION_AT,
+  COMMENT_NOTIFICATION_AT,
+  claimHourlyNotificationSlot,
+} = require('./notification_throttle');
 
 admin.initializeApp();
 
@@ -19,6 +25,7 @@ function publicUserName(raw) {
 
 /**
  * 投稿にいいねが付いたら投稿者へプッシュ＋アプリ内通知を作成する。
+ * 同じ投稿者へのいいね通知は1時間に1件まで。
  * デプロイ: firebase deploy --only functions:notifyOnPostLike
  */
 exports.notifyOnPostLike = functions.firestore
@@ -34,6 +41,20 @@ exports.notifyOnPostLike = functions.firestore
 
     const posterId = postSnap.data().posterId;
     if (!posterId || posterId === likerId) return null;
+
+    const slot = await claimHourlyNotificationSlot(
+      db,
+      posterId,
+      LIKE_NOTIFICATION_AT,
+      () => admin.firestore.FieldValue.serverTimestamp(),
+    );
+    if (!slot.claimed) {
+      functions.logger.info('Skip like notification within the hourly limit', {
+        posterId,
+        postId,
+      });
+      return null;
+    }
 
     const [posterSnap, likerSnap] = await Promise.all([
       db.collection('users').doc(posterId).get(),
@@ -85,6 +106,7 @@ exports.notifyOnPostLike = functions.firestore
 
 /**
  * 投稿にコメントが付いたら投稿者へプッシュ＋アプリ内通知を作成する。
+ * 同じ投稿者へのコメント通知は1時間に1件まで。
  * デプロイ: firebase deploy --only functions:notifyOnPostComment
  */
 exports.notifyOnPostComment = functions.firestore
@@ -108,6 +130,20 @@ exports.notifyOnPostComment = functions.firestore
 
     const posterId = postSnap.data().posterId;
     if (!posterId || posterId === commenterId) return null;
+
+    const slot = await claimHourlyNotificationSlot(
+      db,
+      posterId,
+      COMMENT_NOTIFICATION_AT,
+      () => admin.firestore.FieldValue.serverTimestamp(),
+    );
+    if (!slot.claimed) {
+      functions.logger.info('Skip comment notification within the hourly limit', {
+        posterId,
+        postId,
+      });
+      return null;
+    }
 
     const [posterSnap, commenterSnap] = await Promise.all([
       db.collection('users').doc(posterId).get(),
@@ -245,3 +281,17 @@ exports.createAnonymousSwitchToken = functions.https.onCall(async (data, context
   const token = await admin.auth().createCustomToken(targetUid);
   return { token };
 });
+
+/**
+ * 毎日12:00（日本時間）に今日の歌詞を確定し、プッシュ通知を送る。
+ * 管理者がその日付を選んでいればそれを使い、未設定なら投稿から自動で1件選ぶ。
+ * デプロイ: firebase deploy --only functions:publishDailyLyric
+ */
+exports.publishDailyLyric = functions.pubsub
+  .schedule('0 12 * * *')
+  .timeZone('Asia/Tokyo')
+  .onRun(async () => {
+    const result = await publishDailyLyric(admin.firestore(), admin.messaging());
+    functions.logger.info('publishDailyLyric', result);
+    return null;
+  });

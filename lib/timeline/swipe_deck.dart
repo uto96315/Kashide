@@ -12,11 +12,11 @@ import 'package:str_gram_beta/common/swipe_card_scene.dart';
 import 'package:str_gram_beta/common/ThemeColor.dart';
 import 'package:str_gram_beta/common/listen_url_play_slot.dart';
 import 'package:str_gram_beta/timeline/card_lyrics_pane.dart';
+import 'package:str_gram_beta/timeline/card_scrim.dart';
 import 'package:str_gram_beta/domain/post_domain.dart';
 import 'package:str_gram_beta/timeline/swipe_deck_tutorial_cue.dart';
 
 const _kCardHorizontal = 16.0;
-const _kCardRailWidth = 52.0;
 
 class SwipeDeck extends StatefulWidget {
   const SwipeDeck({
@@ -31,7 +31,6 @@ class SwipeDeck extends StatefulWidget {
     required this.onFilterGenre,
     required this.onPlay,
     required this.onShare,
-    required this.onComment,
     required this.onAddToPlaylist,
     required this.onNeedMore,
     required this.loadingMore,
@@ -40,6 +39,12 @@ class SwipeDeck extends StatefulWidget {
     this.onStopPreview,
     this.swipeCue,
     this.onCreatePost,
+    this.shareTutorialKey,
+    this.onCardChanged,
+    this.onRevealMenu,
+    this.menuRevealed = false,
+    this.menuButtonKey,
+    this.bottomOverlayInset = 0,
   });
 
   final List<Post> posts;
@@ -54,7 +59,6 @@ class SwipeDeck extends StatefulWidget {
   final void Function(String genre) onFilterGenre;
   final void Function(Post post) onPlay;
   final void Function(Post post) onShare;
-  final void Function(Post post) onComment;
 
   /// プレイリストに追加できたら true。
   final Future<bool> Function(Post post) onAddToPlaylist;
@@ -67,6 +71,16 @@ class SwipeDeck extends StatefulWidget {
   final VoidCallback? onStopPreview;
   final SwipeDeckTutorialCue? swipeCue;
   final VoidCallback? onCreatePost;
+  final Key? shareTutorialKey;
+
+  /// 次の投稿・前の投稿へ進んだとき。
+  final VoidCallback? onCardChanged;
+  final VoidCallback? onRevealMenu;
+  final bool menuRevealed;
+  final Key? menuButtonKey;
+
+  /// タブバーを重ねているときの下余白。
+  final double bottomOverlayInset;
 
   @override
   State<SwipeDeck> createState() => _SwipeDeckState();
@@ -186,6 +200,7 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
       _focusedPostId = null;
       widget.onStopPreview?.call();
     }
+    widget.onCardChanged?.call();
   }
 
   Future<void> _animateToPage(int index) async {
@@ -237,13 +252,15 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
           if (mounted) widget.onNeedMore();
         });
       }
-      return Center(
-        child: widget.loadingMore || widget.hasMore
-            ? const CircularProgressIndicator(color: mainColor)
-            : const Text(
-                '歌詞はここまでです',
-                style: TextStyle(color: Color(0xFF8E8E93)),
-              ),
+      return _withMenu(
+        Center(
+          child: widget.loadingMore || widget.hasMore
+              ? const CircularProgressIndicator(color: mainColor)
+              : const Text(
+                  '歌詞はここまでです',
+                  style: TextStyle(color: Color(0xFF8E8E93)),
+                ),
+        ),
       );
     }
 
@@ -259,6 +276,7 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
             loadingMore: widget.loadingMore,
             hasMore: widget.hasMore,
             onCreatePost: widget.onCreatePost,
+            bottomInset: _bottomContentInset(context),
           );
         }
         final post = posts[index];
@@ -271,10 +289,11 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
           onOpenUser: () => widget.onOpenUser(post),
           onFilterArtist: widget.onFilterArtist,
           onPlay: () => widget.onPlay(post),
-          onComment: () => widget.onComment(post),
           onLike: () => _onLikeTap(post),
           onShare: () => widget.onShare(post),
           onPlaylist: () => _onPlaylistTap(post),
+          shareButtonKey: index == _pageIndex ? widget.shareTutorialKey : null,
+          bottomInset: _bottomContentInset(context),
         );
       },
     );
@@ -302,7 +321,87 @@ class _SwipeDeckState extends State<SwipeDeck> with TickerProviderStateMixin {
       );
     }
 
-    return deck;
+    return _withMenu(deck);
+  }
+
+  double _bottomContentInset(BuildContext context) {
+    if (widget.bottomOverlayInset > 0) return widget.bottomOverlayInset;
+    return MediaQuery.paddingOf(context).bottom + _kDeckMenuHandleExtent;
+  }
+
+  Widget _withMenu(Widget child) {
+    if (widget.onRevealMenu == null) return child;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        if (!widget.menuRevealed)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _DeckMenuHandle(
+              handleKey: widget.menuButtonKey,
+              onTap: widget.onRevealMenu!,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+const _kDeckMenuHandleExtent = 48.0;
+
+class _DeckMenuHandle extends StatelessWidget {
+  const _DeckMenuHandle({this.handleKey, required this.onTap});
+
+  final Key? handleKey;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: _kDeckMenuHandleExtent,
+        child: Center(
+          child: Tooltip(
+            message: 'メニューを出す',
+            child: Material(
+              key: handleKey,
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(16),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        color: Colors.white.withValues(alpha: 0.88),
+                        size: 18,
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: const SizedBox(width: 42, height: 4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -311,11 +410,13 @@ class _DeckEndCard extends StatelessWidget {
     required this.loadingMore,
     required this.hasMore,
     this.onCreatePost,
+    this.bottomInset = 0,
   });
 
   final bool loadingMore;
   final bool hasMore;
   final VoidCallback? onCreatePost;
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context) {
@@ -328,8 +429,9 @@ class _DeckEndCard extends StatelessWidget {
         ),
       ),
       child: SafeArea(
+        bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+          padding: EdgeInsets.fromLTRB(28, 0, 28, bottomInset),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -397,24 +499,22 @@ class _DeckEndCard extends StatelessWidget {
 
 class _SideActionRail extends StatelessWidget {
   const _SideActionRail({
-    required this.commentCount,
     required this.likeCount,
     required this.liked,
     required this.celebrate,
-    required this.onComment,
     required this.onLike,
     required this.onShare,
     required this.onPlaylist,
+    this.shareButtonKey,
   });
 
-  final int commentCount;
   final int likeCount;
   final bool liked;
   final AnimationController celebrate;
-  final VoidCallback onComment;
   final VoidCallback onLike;
   final VoidCallback onShare;
   final VoidCallback onPlaylist;
+  final Key? shareButtonKey;
 
   String _countLabel(int n) {
     if (n >= 10000) return '${(n / 1000).toStringAsFixed(1)}k';
@@ -435,12 +535,10 @@ class _SideActionRail extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         _SideActionButton(
-          icon: Icons.chat_bubble_outline_rounded,
-          label: commentCount > 0 ? _countLabel(commentCount) : null,
-          onTap: onComment,
+          key: shareButtonKey,
+          icon: Icons.ios_share_rounded,
+          onTap: onShare,
         ),
-        const SizedBox(height: 20),
-        _SideActionButton(icon: Icons.ios_share_rounded, onTap: onShare),
         const SizedBox(height: 16),
         _SideActionButton(icon: Icons.playlist_add_rounded, onTap: onPlaylist),
       ],
@@ -449,46 +547,21 @@ class _SideActionRail extends StatelessWidget {
 }
 
 class _SideActionButton extends StatelessWidget {
-  const _SideActionButton({
-    required this.icon,
-    this.label,
-    required this.onTap,
-  });
+  const _SideActionButton({super.key, required this.icon, required this.onTap});
 
   final IconData icon;
-  final String? label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(
-              child: Icon(icon, color: Colors.white, size: 27, shadows: _ink),
-            ),
-          ),
-        ),
-        if (label != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            label!,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              height: 1.1,
-              shadows: _ink,
-            ),
-          ),
-        ],
-      ],
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(child: Icon(icon, color: Colors.white, size: 27)),
+      ),
     );
   }
 }
@@ -532,7 +605,6 @@ class _SideLikeButton extends StatelessWidget {
                           : Icons.favorite_border_rounded,
                       color: heartFilled ? mainColor : Colors.white,
                       size: 27,
-                      shadows: _ink,
                     ),
                   ),
                 ),
@@ -577,40 +649,67 @@ class _DeckPlayButton extends ConsumerWidget {
     final playing = isThis && player.isPlaying;
     final loading = isThis && player.loading;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.34),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.34)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.22),
-                blurRadius: 6,
-              ),
-            ],
-          ),
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
           child: loading
-              ? const Padding(
-                  padding: EdgeInsets.all(11),
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: mainColor,
+                    color: Colors.white,
                   ),
                 )
               : Icon(
                   playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   color: Colors.white,
-                  size: 25,
+                  size: 28,
                 ),
         ),
       ),
     );
+  }
+}
+
+class _AdaptiveCardScrim extends StatefulWidget {
+  const _AdaptiveCardScrim({required this.asset});
+
+  final String asset;
+
+  @override
+  State<_AdaptiveCardScrim> createState() => _AdaptiveCardScrimState();
+}
+
+class _AdaptiveCardScrimState extends State<_AdaptiveCardScrim> {
+  /// 明るさを測るまでの初期値。明るい空でも文字が残るようにやや濃くしておく。
+  var _alpha = 0.5;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_AdaptiveCardScrim oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.asset != widget.asset) _load();
+  }
+
+  Future<void> _load() async {
+    final asset = widget.asset;
+    final luminance = await CardImageLuminance.ofAsset(asset);
+    if (!mounted || asset != widget.asset) return;
+    setState(() => _alpha = cardScrimAlpha(luminance));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(color: Colors.black.withValues(alpha: _alpha));
   }
 }
 
@@ -622,7 +721,7 @@ class _QuotePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 10, 76, 8),
+      padding: const EdgeInsets.fromLTRB(22, 10, 22, 8),
       child: LayoutBuilder(
         builder: (context, constraints) => CardLyricsPane(
           post: post,
@@ -643,10 +742,11 @@ class _LyricCard extends ConsumerWidget {
     required this.onOpenUser,
     required this.onFilterArtist,
     required this.onPlay,
-    required this.onComment,
     required this.onLike,
     required this.onShare,
     required this.onPlaylist,
+    this.shareButtonKey,
+    this.bottomInset = 0,
   });
 
   final Post post;
@@ -656,10 +756,11 @@ class _LyricCard extends ConsumerWidget {
   final VoidCallback onOpenUser;
   final void Function(String artist) onFilterArtist;
   final VoidCallback onPlay;
-  final VoidCallback onComment;
   final VoidCallback onLike;
   final VoidCallback onShare;
   final VoidCallback onPlaylist;
+  final Key? shareButtonKey;
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -675,199 +776,153 @@ class _LyricCard extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           ImageFiltered(
-            // 歌詞カード表示では背景写真全体だけを薄くぼかす。
-            // UI・歌詞にはかけないため、操作性と可読性は維持する。
-            imageFilter: ImageFilter.blur(sigmaX: 3.4, sigmaY: 3.4),
+            // 背景写真だけをぼかす。歌詞とボタンにはかけない。
+            imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
             child: Image.asset(
               scene,
               fit: BoxFit.cover,
               alignment: Alignment.center,
             ),
           ),
-          // 背景全体をほんの少し落とし、写真の雰囲気は残したまま
-          // 明るい部分でも歌詞の輪郭を保つ。
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.10),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.42),
-                  Colors.black.withValues(alpha: 0.16),
-                  Colors.black.withValues(alpha: 0.26),
-                  Colors.black.withValues(alpha: 0.74),
-                ],
-                stops: const [0, 0.45, 0.7, 1],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 10,
-            right: 10,
-            top: 48,
-            bottom: 176,
-            child: _QuotePanel(post: post),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0),
-                    Colors.black.withValues(alpha: 0.55),
-                  ],
+          _AdaptiveCardScrim(asset: scene),
+          Column(
+            children: [
+              SizedBox(height: MediaQuery.paddingOf(context).top + 52),
+              Expanded(child: _QuotePanel(post: post)),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0),
+                      Colors.black.withValues(alpha: 0.55),
+                    ],
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        _kCardHorizontal,
-                        14,
-                        _kCardRailWidth + 12,
-                        6,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: bottomInset),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _SideActionRail(
+                          likeCount: post.likedCount,
+                          liked: liked,
+                          celebrate: celebrate,
+                          onLike: onLike,
+                          onShare: onShare,
+                          onPlaylist: onPlaylist,
+                          shareButtonKey: shareButtonKey,
+                        ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _DeckArtwork(
-                                artist: post.artist,
-                                title: post.singName,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Material(
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          _kCardHorizontal,
+                          8,
+                          8,
+                          6,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _DeckArtwork(
+                              artist: post.artist,
+                              title: post.singName,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: onOpen,
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: Text(
+                                        post.singName,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _titleStyle,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Tooltip(
+                                    message: 'この歌手の投稿に絞り込む',
+                                    child: Material(
                                       color: Colors.transparent,
                                       child: InkWell(
-                                        onTap: onOpen,
+                                        onTap: () =>
+                                            onFilterArtist(post.artist),
                                         borderRadius: BorderRadius.circular(4),
-                                        child: Text(
-                                          post.singName,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: _titleStyle,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Tooltip(
-                                      message: 'この歌手の投稿に絞り込む',
-                                      child: Material(
-                                        color: Colors.transparent,
-                                        child: InkWell(
-                                          onTap: () =>
-                                              onFilterArtist(post.artist),
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  post.artist,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: _subStyle,
-                                                ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                post.artist,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: _subStyle,
                                               ),
-                                              Icon(
-                                                Icons.chevron_right_rounded,
-                                                size: 16,
-                                                color: Colors.white.withValues(
-                                                  alpha: 0.72,
-                                                ),
+                                            ),
+                                            Icon(
+                                              Icons.chevron_right_rounded,
+                                              size: 16,
+                                              color: Colors.white.withValues(
+                                                alpha: 0.72,
                                               ),
-                                            ],
-                                          ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    GestureDetector(
-                                      onTap: onOpenUser,
-                                      child: Text(
-                                        publicDisplayName(post.userName),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Colors.white.withValues(
-                                            alpha: 0.66,
-                                          ),
-                                          shadows: _ink,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  GestureDetector(
+                                    onTap: onOpenUser,
+                                    child: Text(
+                                      publicDisplayName(post.userName),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.66,
                                         ),
+                                        shadows: _ink,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 8,
-            bottom: 88,
-            child: SafeArea(
-              top: false,
-              child: ListenUrlPlaySlot(
-                storedUrl: post.youtubeLink,
-                artist: post.artist,
-                singName: post.singName,
-                builder: (context, listenUrl) {
-                  final hasPreview = listenUrl != null && listenUrl.isNotEmpty;
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _SideActionRail(
-                        commentCount: post.commentCount,
-                        likeCount: post.likedCount,
-                        liked: liked,
-                        celebrate: celebrate,
-                        onComment: onComment,
-                        onLike: onLike,
-                        onShare: onShare,
-                        onPlaylist: onPlaylist,
-                      ),
-                      _DeckPlayButton(
-                        postId: post.id,
-                        onTap: onPlay,
-                        hasPreview: hasPreview,
+                            ),
+                            ListenUrlPlaySlot(
+                              storedUrl: post.youtubeLink,
+                              artist: post.artist,
+                              singName: post.singName,
+                              builder: (context, listenUrl) {
+                                final hasPreview =
+                                    listenUrl != null && listenUrl.isNotEmpty;
+                                return _DeckPlayButton(
+                                  postId: post.id,
+                                  onTap: onPlay,
+                                  hasPreview: hasPreview,
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ],
-                  );
-                },
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),

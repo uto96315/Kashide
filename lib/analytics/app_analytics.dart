@@ -13,6 +13,8 @@ class AppAnalytics {
   static const postSubmitSuccess = 'post_submit_success';
   static const postSubmitFailure = 'post_submit_failure';
   static const postSubmitValidationFailed = 'post_submit_validation_failed';
+  static const dailyLyricViewed = 'daily_lyric_viewed';
+  static const dailyLyricNotificationOpened = 'daily_lyric_notification_opened';
 
   Future<void> logPostComposeOpen({required String source}) async {
     await _log(postComposeOpen, {'source': _clip(source)});
@@ -35,6 +37,26 @@ class AppAnalytics {
 
   Future<void> logPostSubmitValidationFailed({required String source}) async {
     await _log(postSubmitValidationFailed, {'source': _clip(source)});
+  }
+
+  /// 今日の歌詞の全画面を表示した。シェア完了や通知開封とは分ける。
+  Future<void> logDailyLyricViewed({
+    required String dailyLyricId,
+    required String source,
+  }) async {
+    await _log(dailyLyricViewed, {
+      'daily_lyric_id': _clip(dailyLyricId),
+      'source': _clip(source),
+    });
+  }
+
+  /// 通知をタップして今日の歌詞を開いた。外部アプリでのシェア完了とは別。
+  Future<void> logDailyLyricNotificationOpened({
+    required String dailyLyricId,
+  }) async {
+    await _log(dailyLyricNotificationOpened, {
+      'daily_lyric_id': _clip(dailyLyricId),
+    });
   }
 
   Future<void> _log(String name, Map<String, Object> params) async {

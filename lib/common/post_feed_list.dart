@@ -117,6 +117,7 @@ class PostFeedList extends StatelessWidget {
             post.genres,
             post.explanation,
             post.youtubeLink,
+            textSegments: post.textSegments,
           ),
         ),
       );

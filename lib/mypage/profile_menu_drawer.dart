@@ -20,6 +20,8 @@ import 'package:str_gram_beta/editUserDetails/edit_user_details_page.dart';
 import 'package:str_gram_beta/liked/liked_posts_page.dart';
 import 'package:str_gram_beta/mypage/my_model.dart';
 import 'package:str_gram_beta/playlist/playlist_page.dart';
+import 'package:str_gram_beta/dailyLyric/daily_lyric_admin.dart';
+import 'package:str_gram_beta/dailyLyric/daily_lyric_admin_page.dart';
 import 'package:str_gram_beta/user/blocked_users_page.dart';
 
 /// マイページ用・iOS 設定風の右ドロワー。
@@ -216,6 +218,15 @@ class _ProfileMenuDrawerState extends ConsumerState<ProfileMenuDrawer> {
                     ],
                     _Section(
                       children: [
+                        if (isDailyLyricAdminUser(authUser))
+                          _Tile(
+                            icon: CupertinoIcons.book,
+                            title: '今日の歌詞を選ぶ',
+                            onTap: () => _closeAndPush(
+                              context,
+                              const DailyLyricAdminPage(),
+                            ),
+                          ),
                         if (isAnonymous)
                           _Tile(
                             icon: CupertinoIcons.envelope,
