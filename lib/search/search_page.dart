@@ -49,9 +49,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     await model.rememberSearch(query);
     if (!mounted) return;
     _focusNode.unfocus();
+    ref
+        .read(appAnalyticsProvider)
+        .logSearchSubmitted(queryLength: query.characters.length);
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => SearchResultPage(query, mainColor)),
+      MaterialPageRoute(
+        builder: (context) => SearchResultPage(query, mainColor),
+      ),
     );
     model.searchTextController.clear();
     model.onSearchFieldChanged('');
@@ -77,7 +82,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(_horizontal, 12, _horizontal, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    _horizontal,
+                    12,
+                    _horizontal,
+                    0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -89,9 +99,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       ),
                       const SizedBox(height: 24),
                       if (showHistory)
-                        _SearchHistoryHeader(
-                          onClear: model.clearSearchHistory,
-                        )
+                        _SearchHistoryHeader(onClear: model.clearSearchHistory)
                       else
                         Text(
                           'ジャンルから探す',
@@ -108,7 +116,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               ),
               if (showHistory)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_horizontal, 0, _horizontal, 24),
+                  padding: const EdgeInsets.fromLTRB(
+                    _horizontal,
+                    0,
+                    _horizontal,
+                    24,
+                  ),
                   sliver: SliverList.separated(
                     itemCount: history.length,
                     separatorBuilder: (_, _) => Divider(
@@ -127,29 +140,34 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(_horizontal, 0, _horizontal, 24),
+                  padding: const EdgeInsets.fromLTRB(
+                    _horizontal,
+                    0,
+                    _horizontal,
+                    24,
+                  ),
                   sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 1.65,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final genre = model.defaultGenresList[index];
-                        return SearchGenreTile(
-                          genre: genre,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => GenrePage(genre, 'genre')),
-                            );
-                          },
-                        );
-                      },
-                      childCount: model.defaultGenresList.length,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 1.65,
+                        ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final genre = model.defaultGenresList[index];
+                      return SearchGenreTile(
+                        genre: genre,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => GenrePage(genre, 'genre'),
+                            ),
+                          );
+                        },
+                      );
+                    }, childCount: model.defaultGenresList.length),
                   ),
                 ),
             ],
@@ -179,10 +197,7 @@ class _SearchHistoryHeader extends StatelessWidget {
             ),
           ),
         ),
-        TextButton(
-          onPressed: onClear,
-          child: const Text('消去'),
-        ),
+        TextButton(onPressed: onClear, child: const Text('消去')),
       ],
     );
   }
@@ -207,11 +222,7 @@ class _SearchHistoryTile extends StatelessWidget {
         Icons.history_rounded,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
-      title: Text(
-        query,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: Text(query, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: IconButton(
         tooltip: '履歴から削除',
         onPressed: onRemove,

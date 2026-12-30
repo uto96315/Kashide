@@ -50,6 +50,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
   var _shareTutorialRunning = false;
   var _replayTutorialQueued = false;
   var _dailyLyricPromptScheduled = false;
+  var _feedLoadedLogged = false;
   final _shareSelection = PostShareSelection();
 
   bool get _showDeck => _viewTutorialCue.deckOverride ?? _deck;
@@ -66,6 +67,9 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
   void initState() {
     super.initState();
     _viewTutorialCue.addListener(_onViewTutorialCueChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(appAnalyticsProvider).logFeedOpened(view: 'list');
+    });
   }
 
   void _onViewTutorialCueChanged() {
@@ -131,6 +135,11 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
           deck: _showDeck,
           onChanged: (deck) {
             if (!deck) ref.read(cardPreviewPlayerProvider).stop();
+            unawaited(
+              ref
+                  .read(appAnalyticsProvider)
+                  .logFeedOpened(view: deck ? 'deck' : 'list'),
+            );
             setState(() {
               _deck = deck;
               _viewTutorialCue.reset();
@@ -239,6 +248,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
       return;
     }
     await player.playForPost(post);
+    await ref.read(appAnalyticsProvider).logPreviewPlayed(source: 'timeline');
   }
 
   @override
@@ -246,6 +256,19 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
     final model = ref.watch(timelineProvider);
     final previewPlayer = ref.watch(cardPreviewPlayerProvider);
     final posts = model.visiblePosts;
+
+    if (model.postsReady && !_feedLoadedLogged) {
+      _feedLoadedLogged = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref
+            .read(appAnalyticsProvider)
+            .logFeedLoaded(
+              view: _showDeck ? 'deck' : 'list',
+              postCount: posts.length,
+            );
+      });
+    }
 
     final notificationUnread = ref.watch(
       notificationInboxProvider.select((m) => m.unreadCount),
@@ -525,8 +548,12 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                         loadingMore: model.loadingMore,
                         hasMore: model.hasMorePosts,
                         onLike: (post) => model.likePost(post.id),
-                        onScrollPast: (id) =>
-                            unawaited(model.recordSwipePast(id)),
+                        onScrollPast: (id) {
+                          unawaited(model.recordSwipePast(id));
+                          unawaited(
+                            ref.read(appAnalyticsProvider).logFeedSwiped(),
+                          );
+                        },
                         onOpen: (post) async {
                           await Navigator.push<void>(
                             context,
@@ -574,8 +601,12 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                         onStopPreview: () =>
                             ref.read(cardPreviewPlayerProvider).stop(),
                         onForegroundCard: (post) async {
-                          if (!ref.read(cardAutoplaySettingsProvider).enabled)
+                          await ref
+                              .read(appAnalyticsProvider)
+                              .logLyricViewed(view: 'deck');
+                          if (!ref.read(cardAutoplaySettingsProvider).enabled) {
                             return;
+                          }
                           await _playCardPreview(post);
                         },
                         swipeCue: _swipeTutorialCue,
@@ -938,8 +969,8 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
     BuildContext context,
     dynamic model,
     dynamic post,
-  ) {
-    return showPlaylistPickerSheet(
+  ) async {
+    final added = await showPlaylistPickerSheet(
       context,
       playlists: model.playList,
       onSelect: (playlistId) async {
@@ -959,6 +990,10 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
         model.addPlaylistController.text = '';
       },
     );
+    if (added) {
+      await ref.read(appAnalyticsProvider).logPlaylistSaved();
+    }
+    return added;
   }
 }
 

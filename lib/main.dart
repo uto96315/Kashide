@@ -1,5 +1,6 @@
 import 'package:app_badge_plus/app_badge_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -22,16 +23,12 @@ import 'registerUserDetails/register_user_details_page.dart';
 import 'firebase_options.dart';
 import 'package:timeago/timeago.dart' as timeAgo;
 
-
-
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(true);
   debugPrint("Handling a background message: ${message.messageId}");
 }
-
 
 // main
 void main() async {
@@ -39,12 +36,8 @@ void main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp, // 縦固定
   ]);
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   timeAgo.setLocaleMessages("ja", timeAgo.JaMessages()); // 〜分前で表示するため
-
-
 
   // 通知設定
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -64,7 +57,9 @@ void main() async {
     debugPrint('Got a message whilst in the foreground!');
     debugPrint('Message data: ${message.data}');
     if (message.notification != null) {
-      debugPrint('Message also contained a notification: ${message.notification.toString()}');
+      debugPrint(
+        'Message also contained a notification: ${message.notification.toString()}',
+      );
     }
   });
   debugPrint('通知可否：User granted permission: ${settings.authorizationStatus}');
@@ -77,16 +72,15 @@ void main() async {
   debugPrint("Token : $token");
 
   // 開いた時に通知のバッジを削除する
-  try{
+  try {
     await AppBadgePlus.updateBadge(0);
-  } catch(e) {
+  } catch (e) {
     debugPrint(e.toString());
   }
 
   // run App
   runApp(const ProviderScope(child: MyApp()));
 }
-
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
@@ -100,6 +94,9 @@ class MyApp extends ConsumerWidget {
       theme: kashideLightTheme(),
       darkTheme: kashideDarkTheme(),
       themeMode: themeSettings.darkMode ? ThemeMode.dark : ThemeMode.light,
+      navigatorObservers: [
+        FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
+      ],
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: kashideSystemUiOverlayStyle(context),
         child: child ?? const SizedBox.shrink(),
@@ -121,7 +118,7 @@ class MyApp extends ConsumerWidget {
             );
           }
           return const TopPage();
-          },
+        },
       ),
 
       // 以下にルーティングを記載
@@ -134,7 +131,8 @@ class MyApp extends ConsumerWidget {
         "/notification": (context) => const NotificationPage(),
         "/myPage": (context) => const MyPage(),
         "/registerUserDetails": (context) => const RegisterUserDetailsPage(),
-        "/post": (context) => const PostPage(null, analyticsSource: 'named_route_post'),
+        "/post": (context) =>
+            const PostPage(null, analyticsSource: 'named_route_post'),
         // "/editUserDetails": (context) => EditUserDetailsPage("", ""),
       },
     );
